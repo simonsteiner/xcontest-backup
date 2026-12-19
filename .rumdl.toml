@@ -10,4 +10,5 @@ exclude = [
     ".git/**",
     "node_modules/**",
     "dist/**",
+    "_site/**",
 ]

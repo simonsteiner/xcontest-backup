@@ -24,13 +24,30 @@ export function seasonPicker(years, shown, current = years[0]) {
   </select>`;
 }
 
+/**
+ * An invented stand-in for the export's download token. The real one is a JWT
+ * whose claims name the target, the league, the season (`volume`) and the
+ * pilot's id; this one names an invented season and nothing else, and its
+ * signature is a placeholder.
+ */
+export function exportToken(year) {
+  const part = (json) => Buffer.from(JSON.stringify(json)).toString('base64url');
+  const claims = { target: 'export.igc', league: 'world', volume: Number(year) };
+  return `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}.fixture-signature`;
+}
+
+/** The season export as my-flights links it: a token URL, its name only in Content-Disposition. */
+export function exportPath(year) {
+  return `/util/export/igc/?token=${exportToken(year)}`;
+}
+
 /** A my-flights page: picker, one flight's own IGC link, and the season export unless empty. */
 export function myFlightsPage({ years, shown, exportHref }) {
   return `<!DOCTYPE html><html><head><title>My flights :: World XContest ${shown}</title></head>
 <body>
   ${seasonPicker(years, shown)}
   <table><tr><td><a href="/world/en/flights/detail:${PILOT}/1.8.${shown}/09:28">IGC</a></td></tr></table>
-  ${exportHref ? `<a href="${exportHref}">download all flights (IGC, zip)</a>` : ''}
+  ${exportHref ? `<a href="${exportHref}">IGC</a>` : ''}
 </body></html>`;
 }
 
@@ -39,6 +56,41 @@ export function zipBytes(size = 64) {
   const bytes = new Uint8Array(size);
   bytes.set([0x50, 0x4b, 0x03, 0x04]);
   return bytes;
+}
+
+/**
+ * A real, openable ZIP of empty files: stored, so every CRC and size is 0.
+ * For the fixture server, where a browser saves it and a pilot may open it.
+ */
+export function zipOf(names) {
+  const enc = new TextEncoder();
+  const u16 = (n) => [n & 0xff, n >> 8];
+  const u32 = (n) => [...u16(n & 0xffff), ...u16(n >>> 16)];
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const name of names) {
+    const bytes = [...enc.encode(name)];
+    // version 10, no flags, stored, no time or date, CRC 0, sizes 0.
+    const common = [...u16(10), ...u16(0), ...u16(0), ...u32(0), ...u32(0), ...u32(0), ...u32(0)];
+    const header = [0x50, 0x4b, 0x03, 0x04, ...common, ...u16(bytes.length), ...u16(0), ...bytes];
+    central.push(
+      [0x50, 0x4b, 0x01, 0x02, ...u16(10), ...common, ...u16(bytes.length), ...u16(0), ...u16(0)],
+      [...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...bytes],
+    );
+    local.push(header);
+    offset += header.length;
+  }
+  const dir = central.flat();
+  const end = [0x50, 0x4b, 0x05, 0x06, ...u32(0), ...u16(names.length), ...u16(names.length)];
+  return new Uint8Array([
+    ...local.flat(),
+    ...dir,
+    ...end,
+    ...u32(dir.length),
+    ...u32(offset),
+    ...u16(0),
+  ]);
 }
 
 /** A Response whose `url` is set, as fetch sets it after following redirects. */
@@ -62,16 +114,19 @@ export function fakeGet(routes) {
   return { get, calls };
 }
 
-/** Routes for an account with `years`, each season exporting a ZIP unless listed in `empty`. */
-export function account(years, { empty = [] } = {}) {
+/**
+ * Routes for an account with `years`, each season exporting a ZIP unless
+ * listed in `empty`. `zip(year)` makes the export's bytes.
+ */
+export function account(years, { empty = [], zip = () => zipBytes() } = {}) {
   const routes = {};
   for (const y of years) {
-    const exportHref = empty.includes(y) ? undefined : `/util/igc-zip/season:${y}`;
+    const exportHref = empty.includes(y) ? undefined : exportPath(y);
     routes[ORIGIN + seasonPath(y, years[0])] = (url) =>
       respond(url, myFlightsPage({ years, shown: y, exportHref }));
     if (exportHref) {
       routes[ORIGIN + exportHref] = (url) =>
-        respond(url, zipBytes(), {
+        respond(url, zip(y), {
           headers: { 'content-disposition': `attachment; filename="igc.${PILOT}.world${y}.zip"` },
         });
     }

@@ -4,7 +4,7 @@ Download every season of your own [XContest](https://www.xcontest.org) flights a
 
 Unofficial: this project is not made by, affiliated with or endorsed by XContest.
 
-**Status:** in development; nothing to install yet. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** the browser bookmark is ready for its first release; the command-line tool is still to come. The plan is in [docs/plan.md](docs/plan.md).
 
 ## What it will do
 

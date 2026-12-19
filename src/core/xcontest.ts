@@ -168,6 +168,42 @@ export function filename(
   return /\.zip$/i.test(path) ? sanitize(path) : sanitize(fallback);
 }
 
+/**
+ * The season a saved export is for, read off its file name, or undefined
+ * when the name is not one ours or XContest's: the server's
+ * `igc.<pilot>.world2026.zip`, or our fallback `xcontest-2026.zip`. Used to
+ * skip seasons a folder already holds.
+ */
+export function exportYear(name: string): string | undefined {
+  return (
+    /^igc\..+\.world(20\d{2})\.zip$/i.exec(name)?.[1] ??
+    /^xcontest-(20\d{2})\.zip$/i.exec(name)?.[1]
+  );
+}
+
+/**
+ * Whether this is the current season: its my-flights has no year in its path
+ * (/world/en/my-flights/, where older ones are /2025/world/en/my-flights/).
+ * Not `selected`, which is only the season the fetched page happened to show.
+ */
+export function isCurrentSeason(season: Season): boolean {
+  try {
+    return !/^\/20\d{2}\//.test(new URL(season.href).pathname);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * When a season's export stops changing, in ms since the epoch: a guess, as
+ * the page doesn't say. A World XContest season ends with its calendar year
+ * at the latest; a month on top lets late flights in. An export saved before
+ * then may be missing flights, so it doesn't count as done.
+ */
+export function seasonClosed(year: string): number {
+  return Date.UTC(Number(year) + 1, 1, 1);
+}
+
 /** The name comes from a remote server, so it does not get to pick the path. */
 export function sanitize(name: string): string {
   const base = basename(name).replace(/[^\w.@-]+/g, '_');

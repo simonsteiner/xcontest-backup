@@ -9,8 +9,11 @@
 import {
   MY_FLIGHTS,
   exportLink,
+  exportYear,
   filename,
+  isCurrentSeason,
   isZip,
+  seasonClosed,
   seasonLinks,
   wentToLogin,
   type Season,
@@ -21,19 +24,39 @@ export type Get = (url: string) => Promise<Response>;
 /** Store one export under the given (already sanitized) file name. */
 export type Save = (name: string, bytes: Uint8Array) => Promise<void>;
 
-export type ErrorCode = 'not-logged-in' | 'blocked' | 'unavailable' | 'unknown-season';
+export type ErrorCode =
+  | 'not-logged-in'
+  | 'blocked'
+  | 'unavailable'
+  | 'unknown-season'
+  /** `get` threw: the network, or the request was cut off. */
+  | 'network'
+  /** `save` threw: a full disk, a folder the browser no longer may write to. */
+  | 'save'
+  /** The pilot stopped the run. */
+  | 'stopped';
 
 /** A reason to stop the whole run, as opposed to one season failing. */
 export class XContestError extends Error {
   readonly code: ErrorCode;
   readonly status: number | undefined;
 
-  constructor(code: ErrorCode, message: string, status?: number) {
-    super(message);
+  constructor(code: ErrorCode, message: string, status?: number, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = 'XContestError';
     this.code = code;
     this.status = status;
   }
+}
+
+/**
+ * XContest refused us (401, 403, 429) or the session lapsed. A front end must
+ * not send the same requests again on its own, nor offer to: the pilot logs in
+ * again or comes back later. Every other stop may be run again, and a run
+ * into a folder then picks up where it left off.
+ */
+export function isRefusal(err: unknown): boolean {
+  return err instanceof XContestError && (err.code === 'blocked' || err.code === 'not-logged-in');
 }
 
 /** 'all', 'current', or season years such as ['2024', '2025']. */
@@ -41,6 +64,8 @@ export type Selection = 'all' | 'current' | readonly string[];
 
 export type SeasonResult =
   | { season: Season; status: 'saved'; name: string; size: number }
+  /** A past season whose export the destination already holds; no request was made. */
+  | { season: Season; status: 'skipped'; name: string }
   /** No export link: a season without flights has nothing to export. */
   | { season: Season; status: 'empty' }
   | { season: Season; status: 'failed'; reason: string };
@@ -49,9 +74,26 @@ export type Progress =
   | { type: 'start'; season: Season; index: number; total: number }
   | { type: 'done'; result: SeasonResult };
 
+/** A file the destination already holds. */
+export interface SavedFile {
+  name: string;
+  /** When it was last written, in ms since the epoch. */
+  modified: number;
+}
+
 export interface DownloadOptions {
   get: Get;
   save: Save;
+  /**
+   * The files the destination already holds. A past season whose export is
+   * among them, written after the season closed, is skipped without a
+   * request, so a second run resumes. The current season is always fetched
+   * again, and so is a past one saved while it was still open: both may have
+   * gained flights since.
+   */
+  saved?: Iterable<SavedFile>;
+  /** Checked before every request: once aborted, the run stops with XContestError('stopped'). */
+  signal?: AbortSignal;
   /**
    * Waited before every request: listSeasons has always just made one.
    * Defaults to 1 to 3 s at random.
@@ -69,10 +111,12 @@ export interface DownloadOptions {
  */
 export async function listSeasons(get: Get, from: string = MY_FLIGHTS): Promise<Season[]> {
   const page = await getMyFlights(get, from);
-  const seasons = seasonLinks(page.html, page.url);
-  if (seasons.length) return seasons;
-  // No picker (a new account, or a redesign): the page itself is still a season.
-  return [{ href: page.url, year: undefined, selected: true }];
+  return seasonsOrPage(seasonLinks(page.html, page.url), page.url);
+}
+
+/** The picker's seasons, or with no picker (a new account, a redesign) the page itself as one. */
+export function seasonsOrPage(seasons: Season[], url: string): Season[] {
+  return seasons.length ? seasons : [{ href: url, year: undefined, selected: true }];
 }
 
 /** Narrow the listed seasons to the ones asked for; an unknown year is an error, not a skip. */
@@ -99,24 +143,41 @@ export function pickSeasons(seasons: readonly Season[], which: Selection): Seaso
  * Download each season's export in turn and hand it to `save`.
  *
  * A season that fails (an odd status on its page or its export, a body that
- * isn't a ZIP) is reported and the run goes on. A refusal (401, 403, 429)
- * throws and ends the run: retrying a block is how an account gets flagged.
- * So does an error thrown by `get` or `save` (the network, a full disk);
- * what the run saved so far stays saved, and `onProgress` has seen it.
+ * isn't a ZIP) is reported and the run goes on. Everything else throws an
+ * XContestError and ends the run:
+ *
+ * - a refusal (401, 403, 429) or a lapsed session: retrying a block is how an
+ *   account gets flagged, so see isRefusal;
+ * - `get` or `save` throwing ('network', 'save'): the next season would most
+ *   likely meet the same cause, so the run stops rather than failing every
+ *   season in turn. The original error is the `cause`;
+ * - the pilot aborting `signal` ('stopped').
+ *
+ * What the run saved so far stays saved, and `onProgress` has seen it.
  */
 export async function downloadSeasons(
   seasons: readonly Season[],
-  { get, save, pause = politePause, onProgress }: DownloadOptions,
+  { get, save, saved = [], signal, pause = politePause, onProgress }: DownloadOptions,
 ): Promise<SeasonResult[]> {
   const paced: Get = async (url) => {
+    stopIfAborted(signal);
     await pause();
+    stopIfAborted(signal);
     return get(url);
   };
+  const complete = new Map<string, string>();
+  for (const { name, modified } of saved) {
+    const year = exportYear(name);
+    if (year && modified >= seasonClosed(year)) complete.set(year, name);
+  }
 
   const results: SeasonResult[] = [];
   for (const [index, season] of seasons.entries()) {
     onProgress?.({ type: 'start', season, index, total: seasons.length });
-    const result = await downloadSeason(season, paced, save);
+    const done = season.year !== undefined && !isCurrentSeason(season) && complete.get(season.year);
+    const result: SeasonResult = done
+      ? { season, status: 'skipped', name: done }
+      : await downloadSeason(season, paced, save);
     results.push(result);
     onProgress?.({ type: 'done', result });
   }
@@ -124,23 +185,31 @@ export async function downloadSeasons(
 }
 
 async function downloadSeason(season: Season, get: Get, save: Save): Promise<SeasonResult> {
-  const page = await getPage(get, season.href);
+  const label = season.year ? `the ${season.year} season` : 'the season';
+  const page = await getPage(get, season.href, `${label} page`);
   if ('status' in page) return { season, status: 'failed', reason: `HTTP ${page.status}` };
   const link = exportLink(page.html, page.url);
   if (!link) return { season, status: 'empty' };
 
-  const res = await get(link.href);
-  stopIfRefused(res);
+  // Never name the link in a message: it carries a download token.
+  const what = `${label} export`;
+  const res = await request(get, link.href, what);
   if (!res.ok) return { season, status: 'failed', reason: `HTTP ${res.status}` };
 
-  const bytes = new Uint8Array(await res.arrayBuffer());
+  const bytes = new Uint8Array(await body(res.arrayBuffer(), what));
   if (!isZip(bytes)) {
     return { season, status: 'failed', reason: `not a ZIP (${bytes.length} bytes)` };
   }
 
   const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;
   const name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
-  await save(name, bytes);
+  try {
+    await save(name, bytes);
+  } catch (err) {
+    throw new XContestError('save', `could not save ${name}: ${message(err)}`, undefined, {
+      cause: err,
+    });
+  }
   return { season, status: 'saved', name, size: bytes.length };
 }
 
@@ -151,17 +220,20 @@ export interface Page {
 }
 
 /**
- * A my-flights page, or the status it failed with. Not being logged in, or a
- * refusal, throws.
+ * A my-flights page, or the status it failed with. Not being logged in, a
+ * refusal, or `get` throwing, throws. `what` names the page in messages.
  */
-export async function getPage(get: Get, url: string): Promise<Page | { status: number }> {
-  const res = await get(url);
-  stopIfRefused(res);
+export async function getPage(
+  get: Get,
+  url: string,
+  what = 'my-flights',
+): Promise<Page | { status: number }> {
+  const res = await request(get, url, what);
   if (wentToLogin(res.url)) {
     throw new XContestError('not-logged-in', 'XContest sent us to its login form', res.status);
   }
   if (!res.ok) return { status: res.status };
-  return { url: res.url || url, html: await res.text(), headers: res.headers };
+  return { url: res.url || url, html: await body(res.text(), what), headers: res.headers };
 }
 
 /** my-flights as the session check: any failure throws, as listSeasons documents. */
@@ -175,6 +247,29 @@ export async function getMyFlights(get: Get, from: string = MY_FLIGHTS): Promise
     );
   }
   return page;
+}
+
+/** `get`, with a throw turned into XContestError('network') and a refusal into a stop. */
+async function request(get: Get, url: string, what: string): Promise<Response> {
+  const res = await body(get(url), what);
+  stopIfRefused(res);
+  return res;
+}
+
+/** A response, or its body, that may fail halfway: the connection drops. */
+async function body<T>(promise: Promise<T>, what: string): Promise<T> {
+  try {
+    return await promise;
+  } catch (err) {
+    if (err instanceof XContestError) throw err;
+    throw new XContestError('network', `no answer for ${what}: ${message(err)}`, undefined, {
+      cause: err,
+    });
+  }
+}
+
+function stopIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw new XContestError('stopped', 'stopped before the next request');
 }
 
 function stopIfRefused(res: Response): void {
@@ -192,6 +287,11 @@ function stopIfRefused(res: Response): void {
       res.status,
     );
   }
+}
+
+/** An error's message, or the thrown value itself when it isn't an Error. */
+export function message(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 function politePause(): Promise<void> {

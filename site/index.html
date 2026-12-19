@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backup for XContest</title>
+    <meta
+      name="description"
+      content="A bookmark that downloads every season of your own XContest flights as IGC files. Unofficial, not affiliated with XContest."
+    />
+    <meta name="theme-color" content="#f3f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121a16" media="(prefers-color-scheme: dark)" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ink: #17201c;
+        --muted: #4f5d56;
+        --ground: #f3f6f3;
+        --raised: #e7ede9;
+        --line: #cfd9d2;
+        --accent: #1d6a4f;
+        --on-accent: #f2f7f4;
+        --code: #e2e9e4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #e3ebe6;
+          --muted: #a3b2aa;
+          --ground: #121a16;
+          --raised: #1b2620;
+          --line: #2e3d35;
+          --accent: #5fbf95;
+          --on-accent: #0d1a14;
+          --code: #22302a;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--ink);
+        font:
+          17px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      ::selection {
+        background: color-mix(in srgb, var(--accent) 30%, transparent);
+      }
+      main {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 3rem 16px 4rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2.2rem, 6vw, 3.4rem);
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+        font-weight: 750;
+        text-wrap: balance;
+      }
+      h2 {
+        margin: 3rem 0 0.5rem;
+        font-size: 1.3rem;
+        letter-spacing: -0.015em;
+      }
+      p,
+      li {
+        max-width: 66ch;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 0.18em;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .lede {
+        margin: 1rem 0 0;
+        font-size: 1.2rem;
+        color: var(--muted);
+      }
+      /* The bookmarks bar, drawn at the size it has in a browser, with the real bookmark in it. */
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 2.5rem 0 0;
+        padding: 6px 8px;
+        overflow: hidden;
+        background: var(--raised);
+        border-radius: 10px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .bar span {
+        padding: 4px 10px;
+        white-space: nowrap;
+      }
+      .bookmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 16px;
+        background: var(--accent);
+        color: var(--on-accent);
+        border-radius: 8px;
+        font-size: 15px;
+        font-weight: 650;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: grab;
+        box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent);
+      }
+      .bookmark svg {
+        flex: none;
+      }
+      .caption {
+        margin: 0.6rem 0 0;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+      ol {
+        padding-left: 1.4rem;
+      }
+      ol li + li,
+      ul li + li {
+        margin-top: 0.4rem;
+      }
+      code {
+        padding: 0.1em 0.35em;
+        background: var(--code);
+        border-radius: 4px;
+        font-size: 0.88em;
+        overflow-wrap: anywhere;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        font: inherit;
+        font-size: 0.95rem;
+        color: var(--ink);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--raised);
+      }
+      footer {
+        margin-top: 4rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Backup for XContest</h1>
+      <p class="lede">
+        Download every season of your own XContest flights as IGC files, with one bookmark. Nothing
+        to install, and you stay logged in as usual.
+      </p>
+
+      <div class="bar" aria-label="Your bookmarks bar">
+        <span aria-hidden="true">Mail</span>
+        <a class="bookmark" href="{{BOOKMARK}}" title="Drag me to your bookmarks bar">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M3 13h10"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Backup for XContest
+        </a>
+        <span aria-hidden="true">Weather</span>
+        <span aria-hidden="true">Club</span>
+      </div>
+      <p class="caption">
+        Drag the green button to your bookmarks bar. No bar? Press Ctrl+Shift+B (⌘⇧B on a Mac) to
+        show it.
+      </p>
+
+      <h2>How to use it</h2>
+      <ol>
+        <li>Log in to <a href="https://www.xcontest.org/">XContest</a> as you always do.</li>
+        <li>
+          On any XContest page, click the bookmark. A panel lists every season you have, all ticked.
+        </li>
+        <li>Press Download. It fetches one season at a time, with a short pause between them.</li>
+      </ol>
+      <p>
+        In Chrome and Edge it asks for a folder once and saves every season there. Seasons already
+        in the folder are skipped, so if a run stops, click again and it picks up where it left off;
+        the current season is always fetched fresh. In Firefox and Safari each season is a normal
+        download.
+      </p>
+
+      <h2>What it does not do</h2>
+      <ul>
+        <li>It never logs in for you and never sees your password.</li>
+        <li>
+          Only your own flights: your My flights page and your season exports, the same files
+          XContest's IGC export gives you. No other pilots, rankings or flight lists.
+        </li>
+        <li>
+          No hammering: one request at a time, and it stops at the first refusal instead of
+          retrying.
+        </li>
+        <li>No tracking: once loaded, it talks to xcontest.org and nothing else.</li>
+      </ul>
+
+      <h2>What the bookmark runs</h2>
+      <p>
+        The bookmark adds one script, <a href="{{SCRIPT}}">backup.js version {{VERSION}}</a>, to the
+        XContest page. It carries the script's SHA-384 hash, <code>{{INTEGRITY}}</code>, so your
+        browser refuses to run anything else from that address. Each release lives at its own
+        address and is never changed, so your bookmark keeps working; drag the new one when you want
+        a newer version. The <a href="{{SOURCE}}">source for this version</a> is on GitHub.
+      </p>
+
+      <h2>On a phone</h2>
+      <p>
+        Bookmarks work there too, but take a few steps: bookmark this page, copy the code below,
+        then edit the bookmark and paste the code in place of its address.
+      </p>
+      <p><button type="button" id="copy">Copy the bookmark code</button></p>
+
+      <footer>
+        <p>
+          Unofficial: this project is not made by, affiliated with or endorsed by XContest.
+          XContest's terms of use still apply to how you use the site.
+        </p>
+        <p>
+          Version {{VERSION}}. MIT licensed.
+          <a href="{{REPO}}">Source, issues and older versions</a>.
+        </p>
+      </footer>
+    </main>
+    <script>
+      const button = document.getElementById('copy');
+      button.addEventListener('click', () => {
+        const code = document.querySelector('.bookmark').getAttribute('href');
+        navigator.clipboard.writeText(code).then(
+          () => (button.textContent = 'Copied'),
+          () => (button.textContent = 'Copy failed: long-press the green button and copy its link'),
+        );
+      });
+    </script>
+  </body>
+</html>

@@ -9,8 +9,8 @@ npm install  # dev tools and the lefthook pre-commit hook
 npm test  # all tests (node --test)
 node --test test/download.test.mjs  # one file
 npm run typecheck  # tsc, no emit; src/core and src/bookmarklet a second time without Node types
-npm run build:spike  # dist/spike.html and dist/spike.js, checkpoint 2's bookmarklet
-npm run serve:fixtures  # a stand-in for XContest on http://localhost:8787 (docs/bookmarklet-spike.md)
+npm run build  # _site/: the install page and v/<version>/backup.js (docs/release.md)
+npm run serve:fixtures  # a stand-in for XContest on http://localhost:8787, install page at /site/ (docs/bookmarklet.md)
 npm run lint  # oxlint and prettier --check
 npm run format  # prettier --write
 npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on staged .md
@@ -23,6 +23,8 @@ npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on stage
 - **Tests are `node --test` files in `test/*.test.mjs`** that import `src/` directly. Page fixtures are hand-written in `test/fixtures.mjs`.
 - **Every guess about XContest's markup lives in `src/core/xcontest.ts`** as a pure function over HTML, with a test.
 - **Say pilot, not user**, in prose and UI copy.
+- **A published `backup.js` never changes.** Bookmarks pin it by hash; a change ships as a new version in `package.json` and a new tag ([docs/release.md](docs/release.md)).
+- **Write build output to `_site/`, never clean `dist/`.** `dist/` may hold a maintainer's real export.
 
 ## Hard constraints
 

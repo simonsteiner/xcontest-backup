@@ -2,7 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { probe } from '../src/core/probe.ts';
-import { formatProbe, formatResult, pilotNames, redact } from '../src/bookmarklet/report.ts';
+import {
+  formatProbe,
+  formatResult,
+  pilotNames,
+  redact,
+  rowStatus,
+} from '../src/bookmarklet/report.ts';
 import { ORIGIN, PILOT, account, fakeGet } from './fixtures.mjs';
 
 test('redact: masks the pilot in flight links and export names', () => {
@@ -49,23 +55,40 @@ test('formatProbe: a report with no pilot name once redacted', async () => {
 
   assert.ok(!text.includes(PILOT), text);
   assert.match(text, /^ {2}2026 \(shown\) {2}\/world\/en\/my-flights\/$/m);
-  assert.match(text, /^export link: \/util\/igc-zip\/season:2026$/m);
+  assert.match(text, /^export link: \/util\/export\/igc\/\?token=<token>$/m);
   assert.match(text, /no CSP, framing or cross-origin headers/);
   assert.match(text, /folder picker yes/);
 });
 
-test('formatResult: saved, empty and failed', () => {
+test('formatResult: one report line per season', () => {
   const season = { href: '', year: '2025', selected: false };
   assert.equal(
     formatResult({ season, status: 'saved', name: 'a.zip', size: 10 }, 3),
-    'download 2025: saved a.zip, 10 bytes, 3 files inside',
+    '2025: saved a.zip, 10 bytes, 3 files inside',
+  );
+  assert.equal(
+    formatResult({ season, status: 'skipped', name: 'a.zip' }, undefined),
+    '2025: skipped, already saved as a.zip',
   );
   assert.equal(
     formatResult({ season, status: 'empty' }, undefined),
-    "download 2025: no export link on that season's page",
+    "2025: no export link on that season's page",
   );
   assert.equal(
     formatResult({ season, status: 'failed', reason: 'HTTP 503' }, undefined),
-    'download 2025: failed, HTTP 503',
+    '2025: failed, HTTP 503',
   );
+});
+
+test("rowStatus: a few words for the season's row in the panel", () => {
+  const season = { href: '', year: '2025', selected: false };
+  const saved = { season, status: 'saved', name: 'a.zip', size: 15_900_000 };
+  assert.match(rowStatus(saved, 165), /^saved, 165 files, 15[.,]9 MB$/);
+  assert.match(rowStatus(saved, 1), /^saved, 1 file, /);
+  assert.match(rowStatus(saved, undefined), /^saved, 15[.,]9 MB$/);
+  assert.match(rowStatus(saved, 165, 'downloads'), /^sent to downloads, 165 files, /);
+  assert.match(rowStatus({ ...saved, size: 412 }, 3), /^saved, 3 files, 1 kB$/);
+  assert.equal(rowStatus({ season, status: 'skipped', name: 'a.zip' }), 'already in the folder');
+  assert.equal(rowStatus({ season, status: 'empty' }), 'nothing to export');
+  assert.equal(rowStatus({ season, status: 'failed', reason: 'HTTP 503' }), 'failed: HTTP 503');
 });

@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 
 import { probe } from '../src/core/probe.ts';
 import { zipEntries } from '../src/core/xcontest.ts';
-import { ORIGIN, PILOT, account, fakeGet, myFlightsPage, respond, zipBytes } from './fixtures.mjs';
+import {
+  ORIGIN,
+  PILOT,
+  account,
+  exportPath,
+  fakeGet,
+  myFlightsPage,
+  respond,
+  zipBytes,
+  zipOf,
+} from './fixtures.mjs';
 
 const MY = `${ORIGIN}/world/en/my-flights/`;
 
@@ -16,7 +26,7 @@ test('probe: seasons, the export guess and its rivals, in one request', async ()
     report.seasons.map((s) => s.year),
     ['2026', '2025'],
   );
-  assert.equal(report.exportLink?.href, `${ORIGIN}/util/igc-zip/season:2026`);
+  assert.equal(report.exportLink?.href, ORIGIN + exportPath('2026'));
   assert.ok(report.exportLinks.some((l) => l.href.includes(`detail:${PILOT}`)));
   assert.deepEqual(report.headers, {});
   assert.equal(report.metaCsp, undefined);
@@ -66,4 +76,8 @@ test('zipEntries: reads the count off the end record, past a comment', () => {
   assert.equal(zipEntries(zip(42)), 42);
   assert.equal(zipEntries(zip(300, 'made by XContest')), 300);
   assert.equal(zipEntries(zipBytes()), undefined, 'a truncated download has no end record');
+});
+
+test("zipEntries: counts the fixture server's real ZIP", () => {
+  assert.equal(zipEntries(zipOf(['a.igc', 'b.igc', 'c.igc'])), 3);
 });

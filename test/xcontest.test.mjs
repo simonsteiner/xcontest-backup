@@ -5,26 +5,38 @@ import {
   DEFAULT_NAME,
   exportLink,
   exportLinks,
+  exportYear,
   filename,
+  isCurrentSeason,
+  seasonClosed,
   isZip,
   sanitize,
   seasonLinks,
   wentToLogin,
 } from '../src/core/xcontest.ts';
-import { PILOT, seasonPicker, zipBytes } from './fixtures.mjs';
+import { PILOT, exportPath, seasonPicker, zipBytes } from './fixtures.mjs';
 
 const BASE = 'https://www.xcontest.org/world/en/my-flights/';
 
-test('exportLinks: the season archive outranks a single flight track', () => {
+test('exportLinks: the season export outranks a single flight track', () => {
   const html = `
-    <a href="/world/en/flights/detail:${PILOT}/1.8.2026/09:28">download IGC</a>
-    <a href="/util/igc-zip/season:2026">download all flights (IGC, zip)</a>
+    <a href="/world/en/flights/detail:${PILOT}/1.8.2026/09:28">IGC</a>
+    <a href="${exportPath('2026')}">IGC</a>
     <a href="/world/en/rules/">Rules</a>`;
 
   const links = exportLinks(html, BASE);
   assert.equal(links.length, 2);
-  assert.equal(links[0].href, 'https://www.xcontest.org/util/igc-zip/season:2026');
-  assert.equal(links[0].text, 'download all flights (IGC, zip)');
+  assert.equal(links[0].href, `https://www.xcontest.org${exportPath('2026')}`);
+  assert.equal(links[0].text, 'IGC');
+});
+
+test('exportLinks: a ZIP link still outranks one named only IGC', () => {
+  const html = `<a href="${exportPath('2026')}">IGC</a>
+    <a href="/util/igc-zip/season:2026">download all flights (IGC, zip)</a>`;
+  assert.equal(
+    exportLinks(html, BASE)[0].href,
+    'https://www.xcontest.org/util/igc-zip/season:2026',
+  );
 });
 
 test('exportLinks: resolves relative hrefs and decodes entities', () => {
@@ -95,7 +107,7 @@ test('isZip: checks the local file header magic', () => {
 });
 
 test('filename: prefers the name the server chose', () => {
-  const url = 'https://www.xcontest.org/util/igc-zip/';
+  const url = `https://www.xcontest.org${exportPath('2026')}`;
   const name = `igc.${PILOT}.world2026.zip`;
   assert.equal(filename(`attachment; filename="${name}"`, url), name);
   assert.equal(filename(`attachment; filename*=UTF-8''${name}`, url), name);
@@ -108,10 +120,10 @@ test('filename: malformed percent-encoding falls back to the plain name', () => 
 
 test('filename: falls back to the URL, then to a default', () => {
   assert.equal(filename(null, 'https://x.org/a/igc.me.world2026.zip'), 'igc.me.world2026.zip');
-  assert.equal(filename(null, 'https://x.org/util/igc-zip/'), DEFAULT_NAME);
+  assert.equal(filename(null, 'https://x.org/util/export/igc/?token=abc'), DEFAULT_NAME);
   assert.equal(filename(undefined, 'not a url'), DEFAULT_NAME);
   assert.equal(
-    filename(null, 'https://x.org/util/igc-zip/', 'xcontest-2025.zip'),
+    filename(null, 'https://x.org/util/export/igc/?token=abc', 'xcontest-2025.zip'),
     'xcontest-2025.zip',
   );
 });
@@ -130,6 +142,25 @@ test('filename: a remote server does not get to pick the path', () => {
 test('exportLink: a flight detail link is never the season export', () => {
   const detail = `<a href="/world/en/flights/detail:${PILOT}/1.8.2026/09:28">download IGC</a>`;
   assert.equal(exportLink(detail, BASE), undefined);
-  const both = `${detail}<a href="/util/igc-zip/season:2026">IGC zip</a>`;
-  assert.equal(exportLink(both, BASE)?.href, 'https://www.xcontest.org/util/igc-zip/season:2026');
+  const both = `${detail}<a href="${exportPath('2026')}">IGC</a>`;
+  assert.equal(exportLink(both, BASE)?.href, `https://www.xcontest.org${exportPath('2026')}`);
+});
+
+test('exportYear: the season of a saved export, by the names we and XContest give', () => {
+  assert.equal(exportYear(`igc.${PILOT}.world2025.zip`), '2025');
+  assert.equal(exportYear('IGC.example.Pilot.World2024.ZIP'), '2024');
+  assert.equal(exportYear('xcontest-2023.zip'), '2023');
+  assert.equal(exportYear('igc.x.cz2025.zip'), undefined, 'another league is not this export');
+  assert.equal(exportYear('holiday-2025.zip'), undefined);
+  assert.equal(exportYear(DEFAULT_NAME), undefined);
+});
+
+test('isCurrentSeason: no year in the path, whatever the page showed', () => {
+  const [current, past] = seasonLinks(seasonPicker(['2026', '2025'], '2025'), BASE);
+  assert.equal(isCurrentSeason(current), true);
+  assert.equal(isCurrentSeason(past), false);
+});
+
+test("seasonClosed: a month after the season's calendar year", () => {
+  assert.equal(new Date(seasonClosed('2025')).toISOString(), '2026-02-01T00:00:00.000Z');
 });

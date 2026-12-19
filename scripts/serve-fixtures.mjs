@@ -1,35 +1,45 @@
 // A stand-in for XContest on http://localhost:8787, serving the invented
-// account from test/fixtures.mjs (2026 and 2025 with exports, 2024 empty)
-// and dist/spike.js. For trying the bookmarklet in a real browser without
-// touching xcontest.org; see docs/bookmarklet-spike.md.
+// account from test/fixtures.mjs (2026, 2025 and 2023 with exports, 2024
+// empty) and, under /site/, the install page with a bookmark that loads
+// backup.js from here. For trying the bookmarklet in a real browser without
+// touching xcontest.org; see docs/bookmarklet.md.
+//
+//   FAIL=2025:429 npm run serve:fixtures   answers 429 for the 2025 export
 
-import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 
-import { ORIGIN, account } from '../test/fixtures.mjs';
+import { ORIGIN, PILOT, account, zipOf } from '../test/fixtures.mjs';
+import { buildSite } from './build.mjs';
 
 const PORT = Number(process.env.PORT ?? 8787);
-const routes = account(['2026', '2025', '2024'], { empty: ['2024'] });
+const [failYear, failStatus] = (process.env.FAIL ?? '').split(':');
+
+const flights = (year) => Array.from({ length: 3 }, (_, i) => `${year}-07-0${i + 1}-${PILOT}.igc`);
+const routes = account(['2026', '2025', '2024', '2023'], {
+  empty: ['2024'],
+  zip: (year) => zipOf(flights(year)),
+});
+const site = await buildSite({ base: `http://localhost:${PORT}/site/`, local: true });
 
 createServer(async (req, res) => {
-  if (req.url === '/spike.js') {
-    const code = await readFile(new URL('../dist/spike.js', import.meta.url)).catch(() => null);
-    if (!code) {
-      res.writeHead(404).end('no dist/spike.js: run npm run build:spike first');
-      return;
-    }
-    res.writeHead(200, { 'content-type': 'text/javascript' }).end(code);
-    return;
+  const path = new URL(req.url ?? '/', ORIGIN).pathname;
+  if (path.startsWith('/site/')) {
+    const file = site.files.get(path.slice('/site/'.length) || 'index.html');
+    if (!file) return res.writeHead(404).end('not found');
+    const type = path.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8';
+    return res.writeHead(200, { 'content-type': type }).end(file);
   }
+
   const route = routes[ORIGIN + req.url];
-  if (!route) {
-    res.writeHead(404).end('not found');
-    return;
+  if (!route) return res.writeHead(404).end('not found');
+  const answer = await route(ORIGIN + req.url);
+  if (failYear && answer.headers.get('content-disposition')?.includes(`world${failYear}.zip`)) {
+    return res.writeHead(Number(failStatus)).end('refused (FAIL is set)');
   }
-  const answer = route(ORIGIN + req.url);
   const headers = Object.fromEntries(answer.headers);
   if (!headers['content-disposition']) headers['content-type'] = 'text/html; charset=utf-8';
   res.writeHead(answer.status, headers).end(Buffer.from(await answer.arrayBuffer()));
-}).listen(PORT, '127.0.0.1', () =>
-  console.log(`fixtures on http://localhost:${PORT}/world/en/my-flights/`),
-);
+}).listen(PORT, '127.0.0.1', () => {
+  console.log(`install page: http://localhost:${PORT}/site/`);
+  console.log(`fixture my-flights: http://localhost:${PORT}/world/en/my-flights/`);
+});

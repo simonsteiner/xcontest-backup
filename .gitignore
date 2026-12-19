@@ -13,3 +13,6 @@ dist/
 
 # rumdl's lint cache
 .rumdl_cache/
+
+# The built Pages site (npm run build)
+/_site/

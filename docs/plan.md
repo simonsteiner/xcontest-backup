@@ -32,7 +32,7 @@ get:  (url) => Promise<Response>                  // bookmarklet: same-origin fe
 save: (name, bytes) => Promise<void>              // bookmarklet: folder picker or download; CLI: write to --out
 ```
 
-Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link, checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying.
+Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link, checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying. A `get` or `save` that throws (the network, a full disk) also ends the run, as an `XContestError` with code `network` or `save`, since the next season would most likely meet the same cause; a front end may offer to run again, which skips what was saved. Only a refusal is never offered again.
 
 ### Bookmarklet
 
@@ -41,7 +41,7 @@ Core reads the season picker on my-flights (every season the account has, so no 
 - The script runs inside the pilot's logged-in session, so fetches to xcontest.org carry the session cookie automatically. No token handling at all.
 - A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
 - Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
-- Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/`; a new release means re-dragging the bookmark, and the panel says when a newer one exists. The script talks to nothing but xcontest.org.
+- Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)); a new release means re-dragging the bookmark. The script talks to nothing but xcontest.org, so the panel does not yet say when a newer version exists; that would take a request to GitHub Pages, to be decided.
 - Phones: bookmarklets work but are fiddly to install. Document it; a browser extension with the same panel is the fallback if it matters.
 
 ### CLI
@@ -105,8 +105,8 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 
 ```text
 src/core/        html.ts, xcontest.ts, download.ts, probe.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
-src/bookmarklet/ spike.ts, report.ts; later loader.ts, panel.ts, save.ts (browser only, same rule)
-scripts/         build-spike.mjs, serve-fixtures.mjs (a local stand-in for XContest)
+src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts (browser only, same rule)
+scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest)
 src/cli/         paste.ts; later main.ts, chrome.ts, session.ts
 site/            index.html (install page, how it works, privacy)
 test/            *.test.mjs, with HTML fixtures of my-flights and small IGC samples
@@ -115,7 +115,7 @@ docs/            plan.md, adr/
 
 ## Release
 
-- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, deploy Pages (keeping earlier `v/` folders), build the three binaries and attach them to the GitHub Release.
+- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, attach `backup.js` to the GitHub Release, deploy Pages with every release's `backup.js` put back under `v/` ([docs/release.md](release.md)). Checkpoint 5 adds the three binaries to the same release.
 - Workflows pin actions by SHA and grant the least permissions (Pages: `pages: write`, `id-token: write`; release: `contents: write`).
 
 ## Checkpoints
@@ -124,7 +124,7 @@ Each one ends with a pushed PR, a short summary, and a stop until told to contin
 
 1. **Skeleton and core** (done). Repo, tooling, core ported from the reference script with its tests, `downloadSeasons` against fixtures. No network.
 2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Passed on 2026-12-19; the answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
-3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag.
+3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)); the maintainer's run on XContest and the first release are next.
 4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only.
 5. **CLI and binaries.** Commands above, release matrix, README install steps per OS.
 6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above.
