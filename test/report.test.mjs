@@ -22,6 +22,16 @@ test('redact: the login read off the page is masked however the export spells it
   assert.equal(redact('IGC.john.doe.World2025.zip'), 'igc.<pilot>.world2025.zip');
 });
 
+test('redact: masks download tokens, in a query or bare', () => {
+  // An invented JWT: header, a payload naming a user id, a signature.
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiMTIzNDUifQ.c2lnbmF0dXJl-_x';
+  assert.equal(
+    redact(`/util/export/igc/?token=${jwt}  "IGC"`),
+    '/util/export/igc/?token=<token>  "IGC"',
+  );
+  assert.equal(redact(`/x?a=1&Key=abc#top and ${jwt}`), '/x?a=1&Key=<token>#top and <token>');
+});
+
 test('pilotNames: the login from the flight links, nothing shorter than 3', async () => {
   const { get } = fakeGet(account(['2026']));
   const report = await probe(get, `${ORIGIN}/world/en/my-flights/`);

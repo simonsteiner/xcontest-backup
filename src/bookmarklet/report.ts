@@ -1,8 +1,9 @@
 /**
  * The spike's report as plain text, for the maintainer to read and paste back.
  *
- * It is redacted on the way out: export and flight links carry the pilot's
- * XContest name, and a pasted report ends up in issues and PRs.
+ * It is redacted on the way out: flight links and export names carry the
+ * pilot's XContest name, export links carry a signed download token with the
+ * pilot's id in it, and a pasted report ends up in issues and PRs.
  */
 
 import type { SeasonResult } from '../core/download.ts';
@@ -28,8 +29,10 @@ export function pilotNames(report: ProbeReport): string[] {
 }
 
 /**
- * Mask the pilot's name: every spelling of the logins in `names`, whatever
- * the case, and the places XContest puts one (flight links, export names).
+ * Mask the pilot: every spelling of the logins in `names`, whatever the case,
+ * the places XContest puts one (flight links, export names), and tokens. An
+ * export link's `?token=` is a JWT that names the pilot's id and downloads
+ * their flights until it expires.
  */
 export function redact(text: string, names: readonly string[] = []): string {
   let out = text;
@@ -37,6 +40,8 @@ export function redact(text: string, names: readonly string[] = []): string {
     out = out.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '<pilot>');
   }
   return out
+    .replace(/([?&](?:token|key|sig|signature|auth)=)[^&#\s"'<>]+/gi, '$1<token>')
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '<token>')
     .replace(/detail:[^/\s"'<>]+/g, 'detail:<pilot>')
     .replace(/\bigc\.[^\s/"'<>]+?\.world/gi, 'igc.<pilot>.world');
 }
