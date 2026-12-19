@@ -13,7 +13,7 @@
     "test": "node --test 'test/**/*.test.mjs'",
     "lint": "oxlint --deny-warnings . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p src/core",
     "prepare": "lefthook install"
   },
   "devDependencies": {

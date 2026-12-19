@@ -25,7 +25,7 @@
           {
             "patterns": [
               {
-                "regex": "^node:",
+                "regex": "^(node:|(assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib|node:sea|node:sqlite|node:test)(/|$))",
                 "message": "src/core also runs in the browser, inside the bookmarklet: no Node built-ins. Take what you need as a parameter, the way downloadSeasons takes get and save."
               }
             ]

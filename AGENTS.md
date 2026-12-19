@@ -8,7 +8,7 @@ Unofficial tool that downloads every season of a pilot's own XContest flights as
 npm install  # dev tools and the lefthook pre-commit hook
 npm test  # all tests (node --test)
 node --test test/download.test.mjs  # one file
-npm run typecheck  # tsc, no emit
+npm run typecheck  # tsc, no emit; src/core a second time without Node types
 npm run lint  # oxlint and prettier --check
 npm run format  # prettier --write
 npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on staged .md
@@ -16,7 +16,7 @@ npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on stage
 
 ## Conventions
 
-- **`src/core` runs in the browser too.** No `node:` imports there (oxlint enforces it); take what you need as a parameter, as `downloadSeasons` takes `get` and `save`.
+- **`src/core` runs in the browser too.** No Node built-ins there, `node:` or bare (oxlint enforces the imports, `tsc -p src/core` the globals such as `Buffer`); take what you need as a parameter, as `downloadSeasons` takes `get` and `save`.
 - **Node runs the `.ts` sources directly.** Imports name the `.ts` file, and only erasable TypeScript is allowed: no enums, namespaces or parameter properties.
 - **Tests are `node --test` files in `test/*.test.mjs`** that import `src/` directly. Page fixtures are hand-written in `test/fixtures.mjs`.
 - **Every guess about XContest's markup lives in `src/core/xcontest.ts`** as a pure function over HTML, with a test.

@@ -104,7 +104,7 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 ## Layout
 
 ```text
-src/core/        html.ts, xcontest.ts, download.ts; later clean.ts, igc.ts (isomorphic: no node: imports, enforced by oxlint)
+src/core/        html.ts, xcontest.ts, download.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
 src/bookmarklet/ loader.ts, panel.ts, save.ts
 src/cli/         paste.ts; later main.ts, chrome.ts, session.ts
 site/            index.html (install page, how it works, privacy)
