@@ -10,6 +10,12 @@ on:
 
 permissions: {}
 
+# `bash` explicitly: GitHub then runs it with -eo pipefail, so a failing
+# command at the head of a pipe fails the step instead of feeding it nothing.
+defaults:
+  run:
+    shell: bash
+
 # One deploy at a time; never cancel one halfway.
 concurrency:
   group: release
@@ -31,10 +37,16 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - name: The tag names the version in package.json
+      # Only vX.Y.Z: the deploy puts back exactly those, so anything else
+      # (v0.2.0-rc.1) would be published and then dropped by the next deploy.
+      - name: The tag is vX.Y.Z and names the version in package.json
         env:
           TAG: ${{ github.ref_name }}
         run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag $TAG is not vX.Y.Z"
+            exit 1
+          fi
           version=$(node -p "require('./package.json').version")
           if [ "$TAG" != "v$version" ]; then
             echo "::error::tag $TAG, but package.json is at $version"
@@ -61,7 +73,8 @@ jobs:
           name: site
           path: _site
       # A re-run must not swap the file under bookmarks already made for this
-      # version: if the release has a backup.js, the build has to match it.
+      # version: if the release has a backup.js, the build has to match it. A
+      # release made by hand (which also pushes the tag) gets the file added.
       - name: Publish backup.js on the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,15 +82,20 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           file="_site/v/${TAG#v}/backup.js"
-          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-            gh release download "$TAG" --repo "$REPO" --pattern backup.js --dir published
-            cmp "$file" published/backup.js || {
-              echo "::error::the rebuilt backup.js differs from the one already on release $TAG"
-              exit 1
-            }
-          else
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes "$file"
+            exit 0
           fi
+          assets=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          if ! grep -qx backup.js <<<"$assets"; then
+            gh release upload "$TAG" --repo "$REPO" "$file"
+            exit 0
+          fi
+          gh release download "$TAG" --repo "$REPO" --pattern backup.js --dir published
+          cmp "$file" published/backup.js || {
+            echo "::error::the rebuilt backup.js differs from the one already on release $TAG"
+            exit 1
+          }
 
   pages:
     needs: release
@@ -96,22 +114,27 @@ jobs:
           path: _site
       # A Pages deploy replaces the whole site, so put back every earlier
       # version. A release without its backup.js fails the deploy rather than
-      # silently dropping a version some bookmark still loads.
+      # silently dropping a version some bookmark still loads. Only the newest
+      # release deploys: an older tag's install page would offer its own,
+      # older bookmark.
       - name: Add every earlier release's backup.js
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release list --repo "$REPO" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName' |
-            while read -r tag; do
-              if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                echo "skipping $tag: not a vX.Y.Z release"
-                continue
-              fi
-              dir="_site/v/${tag#v}"
-              [ -e "$dir/backup.js" ] && continue
-              gh release download "$tag" --repo "$REPO" --pattern backup.js --dir "$dir"
-            done
+          listed=$(gh release list --repo "$REPO" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')
+          tags=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$listed" | sort -V)
+          newest=$(tail -n 1 <<<"$tags")
+          if [ "$TAG" != "$newest" ]; then
+            echo "::error::$TAG is not the newest release ($newest); re-run $newest's workflow to redeploy"
+            exit 1
+          fi
+          while read -r tag; do
+            dir="_site/v/${tag#v}"
+            [ -e "$dir/backup.js" ] && continue
+            gh release download "$tag" --repo "$REPO" --pattern backup.js --dir "$dir"
+          done <<<"$tags"
           find _site -type f | sort
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
