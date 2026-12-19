@@ -13,11 +13,40 @@ export interface Browser {
   directoryPicker: boolean;
 }
 
-/** Mask the pilot's name where XContest puts it: flight links and export file names. */
-export function redact(text: string): string {
-  return text
+/**
+ * The pilot's XContest login, as the page itself spells it in flight links
+ * (`/flights/detail:<login>/...`). Shorter than 3 characters is ignored, so
+ * masking can't eat ordinary words.
+ */
+export function pilotNames(report: ProbeReport): string[] {
+  const names = new Set<string>();
+  for (const { href } of report.exportLinks) {
+    const login = /detail:([^/?#]+)/.exec(href)?.[1];
+    if (login && login.length >= 3) names.add(decode(login));
+  }
+  return [...names];
+}
+
+/**
+ * Mask the pilot's name: every spelling of the logins in `names`, whatever
+ * the case, and the places XContest puts one (flight links, export names).
+ */
+export function redact(text: string, names: readonly string[] = []): string {
+  let out = text;
+  for (const name of names) {
+    out = out.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '<pilot>');
+  }
+  return out
     .replace(/detail:[^/\s"'<>]+/g, 'detail:<pilot>')
-    .replace(/\bigc\.[^.\s/"'<>]+\.world/g, 'igc.<pilot>.world');
+    .replace(/\bigc\.[^\s/"'<>]+?\.world/gi, 'igc.<pilot>.world');
+}
+
+function decode(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
 }
 
 export function formatProbe(report: ProbeReport, browser: Browser): string {

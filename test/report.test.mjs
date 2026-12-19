@@ -2,13 +2,33 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { probe } from '../src/core/probe.ts';
-import { formatProbe, formatResult, redact } from '../src/bookmarklet/report.ts';
+import { formatProbe, formatResult, pilotNames, redact } from '../src/bookmarklet/report.ts';
 import { ORIGIN, PILOT, account, fakeGet } from './fixtures.mjs';
 
 test('redact: masks the pilot in flight links and export names', () => {
   assert.equal(
     redact(`/world/en/flights/detail:${PILOT}/1.8.2026/09:28 igc.${PILOT}.world2026.zip`),
     '/world/en/flights/detail:<pilot>/1.8.2026/09:28 igc.<pilot>.world2026.zip',
+  );
+});
+
+test('redact: the login read off the page is masked however the export spells it', () => {
+  const names = ['john.doe'];
+  assert.equal(
+    redact('saved igc.john.doe.world2025.zip and John.Doe_2025.zip', names),
+    'saved igc.<pilot>.world2025.zip and <pilot>_2025.zip',
+  );
+  // Without the name, the known shapes still mask a dotted login.
+  assert.equal(redact('IGC.john.doe.World2025.zip'), 'igc.<pilot>.world2025.zip');
+});
+
+test('pilotNames: the login from the flight links, nothing shorter than 3', async () => {
+  const { get } = fakeGet(account(['2026']));
+  const report = await probe(get, `${ORIGIN}/world/en/my-flights/`);
+  assert.deepEqual(pilotNames(report), [PILOT]);
+  assert.deepEqual(
+    pilotNames({ ...report, exportLinks: [{ href: '/flights/detail:ab/1', text: '', score: 0 }] }),
+    [],
   );
 });
 
