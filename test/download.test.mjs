@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { XContestError, downloadSeasons, listSeasons, pickSeasons } from '../src/core/download.ts';
-import { ORIGIN, PILOT, account, fakeGet, respond } from './fixtures.mjs';
+import { ORIGIN, PILOT, account, fakeGet, respond, zipBytes } from './fixtures.mjs';
 
 const YEARS = ['2026', '2025', '2024'];
 const noPause = async () => {};
@@ -99,6 +99,31 @@ test('downloadSeasons: saves each export under the server name, pausing between 
   assert.equal(calls.length, 1 + 2 * YEARS.length);
   assert.equal(pauses, 2 * YEARS.length);
   assert.deepEqual(events, ['start 2026', 'saved', 'start 2025', 'saved', 'start 2024', 'saved']);
+});
+
+test('downloadSeasons: without a server name, each season still gets its own file', async () => {
+  const routes = account(YEARS);
+  for (const y of YEARS)
+    routes[`${ORIGIN}/util/igc-zip/season:${y}`] = (u) => respond(u, zipBytes());
+  const { get } = fakeGet(routes);
+  const { files, save } = memory();
+
+  await downloadSeasons(await listSeasons(get), { get, save, pause: noPause });
+  assert.deepEqual(
+    [...files.keys()],
+    YEARS.map((y) => `xcontest-${y}.zip`),
+  );
+});
+
+test('downloadSeasons: a redirect to a .zip URL names the file', async () => {
+  const routes = account(['2026']);
+  routes[`${ORIGIN}/util/igc-zip/season:2026`] = (u) =>
+    respond(u, zipBytes(), { finalUrl: `${ORIGIN}/files/igc.${PILOT}.world2026.zip` });
+  const { get } = fakeGet(routes);
+  const { files, save } = memory();
+
+  await downloadSeasons(await listSeasons(get), { get, save, pause: noPause });
+  assert.deepEqual([...files.keys()], [`igc.${PILOT}.world2026.zip`]);
 });
 
 test('downloadSeasons: a season with no export is empty, and the run goes on', async () => {

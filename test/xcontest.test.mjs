@@ -99,6 +99,10 @@ test('filename: falls back to the URL, then to a default', () => {
   assert.equal(filename(null, 'https://x.org/a/igc.me.world2026.zip'), 'igc.me.world2026.zip');
   assert.equal(filename(null, 'https://x.org/util/igc-zip/'), DEFAULT_NAME);
   assert.equal(filename(undefined, 'not a url'), DEFAULT_NAME);
+  assert.equal(
+    filename(null, 'https://x.org/util/igc-zip/', 'xcontest-2025.zip'),
+    'xcontest-2025.zip',
+  );
 });
 
 test('filename: a remote server does not get to pick the path', () => {

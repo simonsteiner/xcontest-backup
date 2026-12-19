@@ -145,7 +145,8 @@ async function downloadSeason(season: Season, get: Get, save: Save): Promise<Sea
     return { season, status: 'failed', reason: `not a ZIP (${bytes.length} bytes)` };
   }
 
-  const name = filename(res.headers.get('content-disposition'), link.href);
+  const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;
+  const name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
   await save(name, bytes);
   return { season, status: 'saved', name, size: bytes.length };
 }

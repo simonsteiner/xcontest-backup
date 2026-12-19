@@ -119,8 +119,15 @@ export function isZip(bytes: Uint8Array): boolean {
   return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }
 
-/** Prefer the name the server chose: it carries the pilot and the season. */
-export function filename(disposition: string | null | undefined, url: string): string {
+/**
+ * Prefer the name the server chose: it carries the pilot and the season.
+ * `fallback` should differ per season, or seasons overwrite each other.
+ */
+export function filename(
+  disposition: string | null | undefined,
+  url: string,
+  fallback: string = DEFAULT_NAME,
+): string {
   const utf8 = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition ?? '');
   if (utf8?.[1]) {
     try {
@@ -138,7 +145,7 @@ export function filename(disposition: string | null | undefined, url: string): s
   } catch {
     // Not a URL: the default below.
   }
-  return /\.zip$/i.test(path) ? sanitize(path) : DEFAULT_NAME;
+  return /\.zip$/i.test(path) ? sanitize(path) : sanitize(fallback);
 }
 
 /** The name comes from a remote server, so it does not get to pick the path. */
