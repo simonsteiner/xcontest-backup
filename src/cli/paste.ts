@@ -10,29 +10,62 @@
  * header line, or just the pairs.
  */
 export function parsePaste(input: string): { cookie?: string; userAgent?: string } {
-  // Chrome's cmd.exe flavour escapes quotes as ^"; undo that first, or the
-  // quote never matches and the cookie looks absent.
-  const text = input.replace(/\^(["^%])/g, '$1');
-  const value = (re: RegExp): string | undefined => {
-    const m = re.exec(text);
-    return m ? (m[1] ?? m[2] ?? m[3])?.trim() : undefined;
-  };
+  const text = /\^"/.test(input) ? uncaret(input) : input;
 
-  const cookie =
-    // curl -b 'a=b; c=d'  /  --cookie "a=b"
-    value(/(?:^|\s)(?:-b|--cookie)\s+(?:'([^']*)'|"([^"]*)"|(\S+))/) ??
-    // -H 'cookie: a=b', or a pasted raw header line
-    value(/-H\s+'cookie:\s*([^']*)'/i) ??
-    value(/-H\s+"cookie:\s*([^"]*)"/i) ??
-    value(/^\s*cookie:\s*(.+)$/im) ??
-    // Last resort: the paste is just the pairs.
-    (/^[\w.-]+=[^;]*(;\s*[\w.-]+=[^;]*)*\s*$/.test(text.trim()) ? text.trim() : undefined);
+  let cookie = option(text, ['-b', '--cookie']);
+  let userAgent = option(text, ['-A', '--user-agent']);
+  for (const header of options(text, ['-H', '--header'])) {
+    const m = /^\s*([\w-]+)\s*:\s*(.*)$/s.exec(header);
+    if (!m) continue;
+    const name = m[1]?.toLowerCase();
+    if (name === 'cookie') cookie ??= m[2];
+    if (name === 'user-agent') userAgent ??= m[2];
+  }
 
-  const userAgent =
-    value(/-H\s+'user-agent:\s*([^']*)'/i) ??
-    value(/-H\s+"user-agent:\s*([^"]*)"/i) ??
-    value(/(?:^|\s)(?:-A|--user-agent)\s+(?:'([^']*)'|"([^"]*)")/) ??
-    value(/^\s*user-agent:\s*(.+)$/im);
+  // A raw header line, or just the pairs.
+  cookie ??= /^\s*cookie:\s*(.+)$/im.exec(text)?.[1];
+  userAgent ??= /^\s*user-agent:\s*(.+)$/im.exec(text)?.[1];
+  if (cookie === undefined && /^[\w.-]+=[^;]*(;\s*[\w.-]+=[^;]*)*\s*$/.test(text.trim())) {
+    cookie = text.trim();
+  }
 
-  return { cookie: cookie || undefined, userAgent: userAgent || undefined };
+  return { cookie: cookie?.trim() || undefined, userAgent: userAgent?.trim() || undefined };
+}
+
+/**
+ * One shell word: $'…' (ANSI-C, what Chrome's bash copy uses for a value with
+ * a quote or a control character), '…', "…" with "" for a literal quote (how
+ * Chrome's cmd.exe copy reads once its carets are gone), or a bare word.
+ */
+const WORD = String.raw`(\$'(?:[^'\\]|\\.)*'|'[^']*'|"(?:[^"]|"")*"|\S+)`;
+
+function options(text: string, flags: readonly string[]): string[] {
+  const re = new RegExp(String.raw`(?:^|\s)(?:${flags.join('|')})\s+${WORD}`, 'g');
+  return [...text.matchAll(re)].map((m) => unquote(m[1] ?? ''));
+}
+
+function option(text: string, flags: readonly string[]): string | undefined {
+  return options(text, flags)[0];
+}
+
+function unquote(word: string): string {
+  if (word.startsWith("$'")) {
+    return word.slice(2, -1).replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/gs, (_, e: string) => {
+      if (e.length > 1) return String.fromCharCode(parseInt(e.slice(1), 16));
+      return { n: '\n', r: '\r', t: '\t' }[e] ?? e;
+    });
+  }
+  if (word.startsWith("'")) return word.slice(1, -1);
+  if (word.startsWith('"')) return word.slice(1, -1).replace(/""/g, '"');
+  return word;
+}
+
+/**
+ * Chrome's cmd.exe copy wraps each value in ^"…^" and puts a caret before
+ * every character it isn't sure of (parentheses, &, %, quotes, and more), so
+ * a User-Agent reads `Mozilla/5.0 ^(Windows NT …^)`. Drop every caret's
+ * escape; `%^7B` comes back as `%7B` along the way.
+ */
+function uncaret(input: string): string {
+  return input.replace(/\^(.)/gs, '$1');
 }
