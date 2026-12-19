@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { probe } from '../src/core/probe.ts';
+import { formatProbe, formatResult, pilotNames, redact } from '../src/bookmarklet/report.ts';
+import { ORIGIN, PILOT, account, fakeGet } from './fixtures.mjs';
+
+test('redact: masks the pilot in flight links and export names', () => {
+  assert.equal(
+    redact(`/world/en/flights/detail:${PILOT}/1.8.2026/09:28 igc.${PILOT}.world2026.zip`),
+    '/world/en/flights/detail:<pilot>/1.8.2026/09:28 igc.<pilot>.world2026.zip',
+  );
+});
+
+test('redact: the login read off the page is masked however the export spells it', () => {
+  const names = ['john.doe'];
+  assert.equal(
+    redact('saved igc.john.doe.world2025.zip and John.Doe_2025.zip', names),
+    'saved igc.<pilot>.world2025.zip and <pilot>_2025.zip',
+  );
+  // Without the name, the known shapes still mask a dotted login.
+  assert.equal(redact('IGC.john.doe.World2025.zip'), 'igc.<pilot>.world2025.zip');
+});
+
+test('redact: masks download tokens, in a query or bare', () => {
+  // An invented JWT: header, a payload naming a user id, a signature.
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiMTIzNDUifQ.c2lnbmF0dXJl-_x';
+  assert.equal(
+    redact(`/util/export/igc/?token=${jwt}  "IGC"`),
+    '/util/export/igc/?token=<token>  "IGC"',
+  );
+  assert.equal(redact(`/x?a=1&Key=abc#top and ${jwt}`), '/x?a=1&Key=<token>#top and <token>');
+});
+
+test('pilotNames: the login from the flight links, nothing shorter than 3', async () => {
+  const { get } = fakeGet(account(['2026']));
+  const report = await probe(get, `${ORIGIN}/world/en/my-flights/`);
+  assert.deepEqual(pilotNames(report), [PILOT]);
+  assert.deepEqual(
+    pilotNames({ ...report, exportLinks: [{ href: '/flights/detail:ab/1', text: '', score: 0 }] }),
+    [],
+  );
+});
+
+test('formatProbe: a report with no pilot name once redacted', async () => {
+  const { get } = fakeGet(account(['2026', '2025']));
+  const report = await probe(get, `${ORIGIN}/world/en/my-flights/`);
+  const text = redact(formatProbe(report, { directoryPicker: true }));
+
+  assert.ok(!text.includes(PILOT), text);
+  assert.match(text, /^ {2}2026 \(shown\) {2}\/world\/en\/my-flights\/$/m);
+  assert.match(text, /^export link: \/util\/igc-zip\/season:2026$/m);
+  assert.match(text, /no CSP, framing or cross-origin headers/);
+  assert.match(text, /folder picker yes/);
+});
+
+test('formatResult: saved, empty and failed', () => {
+  const season = { href: '', year: '2025', selected: false };
+  assert.equal(
+    formatResult({ season, status: 'saved', name: 'a.zip', size: 10 }, 3),
+    'download 2025: saved a.zip, 10 bytes, 3 files inside',
+  );
+  assert.equal(
+    formatResult({ season, status: 'empty' }, undefined),
+    "download 2025: no export link on that season's page",
+  );
+  assert.equal(
+    formatResult({ season, status: 'failed', reason: 'HTTP 503' }, undefined),
+    'download 2025: failed, HTTP 503',
+  );
+});

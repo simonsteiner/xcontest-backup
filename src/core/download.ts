@@ -68,14 +68,7 @@ export interface DownloadOptions {
  * answers with some other error.
  */
 export async function listSeasons(get: Get, from: string = MY_FLIGHTS): Promise<Season[]> {
-  const page = await getPage(get, from);
-  if ('status' in page) {
-    throw new XContestError(
-      'unavailable',
-      `XContest answered HTTP ${page.status} for my-flights`,
-      page.status,
-    );
-  }
+  const page = await getMyFlights(get, from);
   const seasons = seasonLinks(page.html, page.url);
   if (seasons.length) return seasons;
   // No picker (a new account, or a redesign): the page itself is still a season.
@@ -151,18 +144,37 @@ async function downloadSeason(season: Season, get: Get, save: Save): Promise<Sea
   return { season, status: 'saved', name, size: bytes.length };
 }
 
-/** A my-flights page, or the status it failed with. Not being logged in throws. */
-async function getPage(
-  get: Get,
-  url: string,
-): Promise<{ url: string; html: string } | { status: number }> {
+export interface Page {
+  url: string;
+  html: string;
+  headers: Headers;
+}
+
+/**
+ * A my-flights page, or the status it failed with. Not being logged in, or a
+ * refusal, throws.
+ */
+export async function getPage(get: Get, url: string): Promise<Page | { status: number }> {
   const res = await get(url);
   stopIfRefused(res);
   if (wentToLogin(res.url)) {
     throw new XContestError('not-logged-in', 'XContest sent us to its login form', res.status);
   }
   if (!res.ok) return { status: res.status };
-  return { url: res.url || url, html: await res.text() };
+  return { url: res.url || url, html: await res.text(), headers: res.headers };
+}
+
+/** my-flights as the session check: any failure throws, as listSeasons documents. */
+export async function getMyFlights(get: Get, from: string = MY_FLIGHTS): Promise<Page> {
+  const page = await getPage(get, from);
+  if ('status' in page) {
+    throw new XContestError(
+      'unavailable',
+      `XContest answered HTTP ${page.status} for my-flights`,
+      page.status,
+    );
+  }
+  return page;
 }
 
 function stopIfRefused(res: Response): void {

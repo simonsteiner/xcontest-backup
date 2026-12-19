@@ -44,3 +44,12 @@ export function attr(attrs: string, name: string): string | undefined {
   );
   return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
 }
+
+/** The policy in a <meta http-equiv="Content-Security-Policy">, which applies like the header. */
+export function metaCsp(html: string): string | undefined {
+  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+    if (attr(tag, 'http-equiv')?.toLowerCase() !== 'content-security-policy') continue;
+    return decodeEntities(attr(tag, 'content') ?? '');
+  }
+  return undefined;
+}

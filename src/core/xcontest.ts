@@ -120,6 +120,26 @@ export function isZip(bytes: Uint8Array): boolean {
 }
 
 /**
+ * How many files the archive says it holds, from its end-of-central-directory
+ * record, or undefined when there is none (a truncated download). A ZIP64
+ * archive reports 0xffff here; that count is returned as is.
+ */
+export function zipEntries(bytes: Uint8Array): number | undefined {
+  // The record is 22 bytes plus a comment of at most 65535.
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (
+      bytes[i] === 0x50 &&
+      bytes[i + 1] === 0x4b &&
+      bytes[i + 2] === 0x05 &&
+      bytes[i + 3] === 0x06
+    ) {
+      return (bytes[i + 10] ?? 0) | ((bytes[i + 11] ?? 0) << 8);
+    }
+  }
+  return undefined;
+}
+
+/**
  * Prefer the name the server chose: it carries the pilot and the season.
  * `fallback` should differ per season, or seasons overwrite each other.
  */

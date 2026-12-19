@@ -13,11 +13,14 @@
     "test": "node --test 'test/**/*.test.mjs'",
     "lint": "oxlint --deny-warnings . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc && tsc -p src/core",
-    "prepare": "lefthook install"
+    "typecheck": "tsc && tsc -p tsconfig.browser.json",
+    "prepare": "lefthook install",
+    "build:spike": "node scripts/build-spike.mjs",
+    "serve:fixtures": "node scripts/serve-fixtures.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "lefthook": "^2.3.3",
     "oxlint": "^1.98.0",
     "prettier": "^3.10.3",

@@ -1,0 +1,10 @@
+{
+  // src/core and src/bookmarklet run in the browser, inside the bookmarklet,
+  // so they are checked a second time without Node's types: Buffer or
+  // process there fails.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/core", "src/bookmarklet"]
+}
