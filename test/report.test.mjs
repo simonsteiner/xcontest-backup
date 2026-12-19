@@ -86,6 +86,7 @@ test("rowStatus: a few words for the season's row in the panel", () => {
   assert.match(rowStatus(saved, 165), /^saved, 165 files, 15[.,]9 MB$/);
   assert.match(rowStatus(saved, 1), /^saved, 1 file, /);
   assert.match(rowStatus(saved, undefined), /^saved, 15[.,]9 MB$/);
+  assert.match(rowStatus(saved, 165, 'downloads'), /^sent to downloads, 165 files, /);
   assert.match(rowStatus({ ...saved, size: 412 }, 3), /^saved, 3 files, 1 kB$/);
   assert.equal(rowStatus({ season, status: 'skipped', name: 'a.zip' }), 'already in the folder');
   assert.equal(rowStatus({ season, status: 'empty' }), 'nothing to export');

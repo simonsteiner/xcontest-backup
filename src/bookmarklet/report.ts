@@ -92,12 +92,20 @@ export function formatSize(bytes: number): string {
   }).format(small ? Math.max(1, bytes / 1e3) : bytes / 1e6);
 }
 
-/** A season's outcome in a few words, for its row in the panel. `files` counts the ZIP. */
-export function rowStatus(result: SeasonResult, files?: number): string {
+/**
+ * A season's outcome in a few words, for its row in the panel. `files` counts
+ * the ZIP. A plain download is only handed to the browser, which may still
+ * block it, so it isn't called saved.
+ */
+export function rowStatus(
+  result: SeasonResult,
+  files?: number,
+  where: 'folder' | 'downloads' = 'folder',
+): string {
   switch (result.status) {
     case 'saved':
       return [
-        'saved',
+        where === 'folder' ? 'saved' : 'sent to downloads',
         files === undefined ? undefined : `${files} ${files === 1 ? 'file' : 'files'}`,
         formatSize(result.size),
       ]

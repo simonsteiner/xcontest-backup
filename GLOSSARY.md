@@ -9,7 +9,8 @@
 - **Handover**: how the CLI gets a session from a browser the pilot logged in to: picked up from its own Chrome window, or pasted from a DevTools "Copy as cURL".
 - **Bookmark**: what the pilot drags from the install page and clicks on XContest. It loads one released version of the script, pinned by its hash.
 - **Panel**: the box the bookmark opens on XContest: every season with a checkbox, and one button that downloads the ticked ones.
-- **Folder**: where the panel saves on Chromium. An export already in it is not fetched again, except the current season's.
+- **Folder**: where the panel saves on Chromium. A past season's export already in it is not fetched again, unless it was saved before that season closed.
+- **Closed season**: a past season no more flights can join. Its export is final.
 - **Probe**: one request to my-flights that reports what the code would assume about it: the seasons, the export link and its rivals, and the headers that decide whether a script can be loaded into the page.
 - **Refusal**: a 401, 403 or 429 from XContest. It ends the run; it is never retried, and the panel won't offer it again until the page is reloaded.
 - **Pilot**: the person whose flights these are. Say pilot, not user, in prose and UI copy.

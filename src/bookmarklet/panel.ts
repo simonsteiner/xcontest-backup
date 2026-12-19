@@ -10,19 +10,22 @@
 import {
   downloadSeasons,
   isRefusal,
+  message,
+  seasonsOrPage,
   XContestError,
   type Get,
   type Save,
+  type SavedFile,
   type SeasonResult,
 } from '../core/download.ts';
 import { probe } from '../core/probe.ts';
-import { zipEntries, type Season } from '../core/xcontest.ts';
+import { isCurrentSeason, zipEntries, type Season } from '../core/xcontest.ts';
 import { BUSY, REFUSED } from './host.ts';
 import { STYLE } from './panel-style.ts';
 import { formatProbe, formatResult, pilotNames, redact, rowStatus } from './report.ts';
 import {
   canPickFolder,
-  namesIn,
+  filesIn,
   pickFolder,
   saveAsDownload,
   saveToFolder,
@@ -130,7 +133,7 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
     const n = rows.filter((r) => r.box.checked).length;
     const seasons = `${n} ${n === 1 ? 'season' : 'seasons'}`;
     if (running) {
-      go.textContent = 'Stop after this request';
+      go.textContent = 'Stop';
       go.dataset.stop = '';
     } else {
       delete go.dataset.stop;
@@ -154,10 +157,7 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
     const found = await exclusive(() => probe(fetchSameOrigin, myFlights()));
     names = pilotNames(found);
     report.push(formatProbe(found, { directoryPicker: folderPicker }));
-    const seasons = found.seasons.length
-      ? found.seasons
-      : [{ href: found.url, year: undefined, selected: true }];
-    rows = seasons.map((season) => addRow(list, season, update));
+    rows = seasonsOrPage(found.seasons, found.url).map((season) => addRow(list, season, update));
   } catch (err) {
     report.push(`stopped: ${message(err)}`);
     copy.hidden = false;
@@ -184,45 +184,45 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
 
   const run = async (toFolder: boolean): Promise<void> => {
     const picked = rows.filter((r) => r.box.checked);
-    if (!picked.length) return;
-
-    let save: Save = saveAsDownload;
-    let saved: string[] = [];
-    if (toFolder) {
-      try {
-        // First thing in the click: the picker needs the gesture.
-        folder ??= await pickFolder();
-        if (!folder) return;
-        saved = await namesIn(folder);
-      } catch (err) {
-        folder = undefined;
-        update();
-        say(`Could not use that folder: ${message(err)}. Choose another one.`, 'error');
-        return;
-      }
-      save = saveToFolder(folder);
-    }
-
-    const files = new Map<string, number | undefined>();
-    const counting: Save = async (name, bytes) => {
-      files.set(name, zipEntries(bytes));
-      await save(name, bytes);
-    };
-    const results: SeasonResult[] = [];
-    let current: Row | undefined;
-    for (const r of picked) setStatus(r, 'waiting');
-    running = new AbortController();
+    if (running || !picked.length) return;
+    // Taken before the first await, so a double-click can't start a second
+    // run alongside this one, and Close and the bookmark wait for it.
+    const stop = (running = new AbortController());
     update();
 
+    const files = new Map<string, number | undefined>();
+    const results: SeasonResult[] = [];
+    let current: Row | undefined;
     try {
-      await exclusive(() =>
-        downloadSeasons(
+      await exclusive(async () => {
+        let save: Save = saveAsDownload;
+        let saved: SavedFile[] = [];
+        if (toFolder) {
+          try {
+            // First thing in the click: the picker needs the gesture.
+            folder ??= await pickFolder();
+            if (folder) saved = await filesIn(folder);
+          } catch (err) {
+            folder = undefined;
+            throw new Error(`could not use that folder (${message(err)}); choose another one`);
+          }
+          if (!folder) return; // the pilot closed the picker
+          save = saveToFolder(folder);
+        }
+        const counting: Save = async (name, bytes) => {
+          files.set(name, zipEntries(bytes));
+          await save(name, bytes);
+        };
+        for (const r of picked) setStatus(r, 'waiting');
+
+        await downloadSeasons(
           picked.map((r) => r.season),
           {
-            get: fetchSameOrigin,
+            // Stop also cancels the request in flight; cancelling isn't a retry.
+            get: (url) => fetch(url, { credentials: 'same-origin', signal: stop.signal }),
             save: counting,
             saved,
-            signal: running?.signal,
+            signal: stop.signal,
             onProgress: (p) => {
               if (p.type === 'start') {
                 current = picked[p.index];
@@ -235,9 +235,10 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
               results.push(result);
               report.push(formatResult(result, files.get(name)));
               if (!current) return;
+              const where = toFolder ? 'folder' : 'downloads';
               setStatus(
                 current,
-                rowStatus(result, files.get(name)),
+                rowStatus(result, files.get(name), where),
                 result.status === 'failed' ? 'error' : 'done',
               );
               // Done with it: a second click only sends what is left.
@@ -245,14 +246,13 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
               current = undefined;
             },
           },
-        ),
-      );
-      say(summary(results, folder));
+        );
+        say(summary(results, toFolder ? folder : undefined));
+      });
     } catch (err) {
-      report.push(`stopped: ${message(err)}`);
-      const byPilot = err instanceof XContestError && err.code === 'stopped';
-      // Stopped by the pilot, the season just started has sent nothing yet.
-      if (current) setStatus(current, byPilot ? '' : 'stopped', 'error');
+      const byPilot = stop.signal.aborted;
+      report.push(`stopped: ${byPilot ? 'by the pilot' : message(err)}`);
+      if (current) setStatus(current, 'stopped', byPilot ? undefined : 'error');
       if (isRefusal(err)) refuse(err);
       else if (byPilot) say('Stopped. Click Download to fetch the rest.');
       else say(`Stopped: ${message(err)}. Click Download to try the rest again.`, 'error');
@@ -263,8 +263,10 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
     }
   };
 
-  go.onclick = () => {
+  go.onclick = (event) => {
     if (running) {
+      // The second click of a double-click on Download is not a Stop.
+      if (event.detail > 1) return;
       running.abort();
       go.disabled = true;
       go.textContent = 'Stopping…';
@@ -286,7 +288,7 @@ function addRow(list: HTMLElement, season: Season, onChange: () => void): Row {
   year.className = 'year';
   year.textContent = season.year ?? 'This season';
   label.append(box, year);
-  if (season.selected) {
+  if (isCurrentSeason(season)) {
     const tag = document.createElement('span');
     tag.className = 'tag';
     tag.textContent = 'current';
@@ -305,16 +307,23 @@ function setStatus(row: Row, text: string, tone?: 'busy' | 'done' | 'error'): vo
   else delete row.status.dataset.tone;
 }
 
+/** `folder` is where the run saved, or undefined for plain downloads. */
 function summary(results: readonly SeasonResult[], folder: Folder | undefined): string {
   const count = (status: SeasonResult['status']): number =>
     results.filter((r) => r.status === status).length;
   const parts = [
-    count('saved') && `${count('saved')} saved${folder ? ` to ${folder.name}` : ''}`,
+    count('saved') &&
+      `${count('saved')} ${folder ? `saved to ${folder.name}` : 'sent to your downloads'}`,
     count('skipped') && `${count('skipped')} already there`,
     count('empty') && `${count('empty')} with nothing to export`,
     count('failed') && `${count('failed')} failed (still ticked: click Download to try again)`,
   ].filter(Boolean);
-  return `Done: ${parts.join(', ')}.`;
+  // The browser may still block a download after we hand it over.
+  const blocked =
+    !folder && count('saved') > 1
+      ? ' If your browser blocked some, tick those seasons and click Download again.'
+      : '';
+  return `Done: ${parts.join(', ')}.${blocked}`;
 }
 
 /** The session cookie rides along because the request is same-origin. */
@@ -323,8 +332,4 @@ const fetchSameOrigin: Get = (url) => fetch(url, { credentials: 'same-origin' })
 /** The current season's my-flights on whichever XContest host the pilot is on. */
 function myFlights(): string {
   return new URL('/world/en/my-flights/', location.origin).href;
-}
-
-function message(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }

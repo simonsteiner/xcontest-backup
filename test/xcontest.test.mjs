@@ -7,6 +7,8 @@ import {
   exportLinks,
   exportYear,
   filename,
+  isCurrentSeason,
+  seasonClosed,
   isZip,
   sanitize,
   seasonLinks,
@@ -146,9 +148,19 @@ test('exportLink: a flight detail link is never the season export', () => {
 
 test('exportYear: the season of a saved export, by the names we and XContest give', () => {
   assert.equal(exportYear(`igc.${PILOT}.world2025.zip`), '2025');
-  assert.equal(exportYear('IGC.john.doe.World2024.ZIP'), '2024');
+  assert.equal(exportYear('IGC.example.Pilot.World2024.ZIP'), '2024');
   assert.equal(exportYear('xcontest-2023.zip'), '2023');
   assert.equal(exportYear('igc.x.cz2025.zip'), undefined, 'another league is not this export');
   assert.equal(exportYear('holiday-2025.zip'), undefined);
   assert.equal(exportYear(DEFAULT_NAME), undefined);
+});
+
+test('isCurrentSeason: no year in the path, whatever the page showed', () => {
+  const [current, past] = seasonLinks(seasonPicker(['2026', '2025'], '2025'), BASE);
+  assert.equal(isCurrentSeason(current), true);
+  assert.equal(isCurrentSeason(past), false);
+});
+
+test("seasonClosed: a month after the season's calendar year", () => {
+  assert.equal(new Date(seasonClosed('2025')).toISOString(), '2026-02-01T00:00:00.000Z');
 });

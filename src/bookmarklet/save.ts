@@ -6,7 +6,7 @@
  * what the first one saved. Elsewhere, each ZIP is an ordinary download.
  */
 
-import type { Save } from '../core/download.ts';
+import type { Save, SavedFile } from '../core/download.ts';
 
 /**
  * The part of FileSystemDirectoryHandle we use. Spelled out here because the
@@ -14,10 +14,17 @@ import type { Save } from '../core/download.ts';
  */
 export interface Folder {
   readonly name: string;
-  values(): AsyncIterable<{ readonly kind: 'file' | 'directory'; readonly name: string }>;
+  values(): AsyncIterable<
+    | { readonly kind: 'directory'; readonly name: string }
+    | {
+        readonly kind: 'file';
+        readonly name: string;
+        getFile(): Promise<{ readonly size: number; readonly lastModified: number }>;
+      }
+  >;
   getFileHandle(
     name: string,
-    options: { create: true },
+    options?: { create: boolean },
   ): Promise<{
     createWritable(): Promise<{
       write(data: Uint8Array<ArrayBuffer>): Promise<void>;
@@ -25,6 +32,7 @@ export interface Folder {
       abort(): Promise<void>;
     }>;
   }>;
+  removeEntry(name: string): Promise<void>;
 }
 
 type Picker = (options: { id: string; mode: 'readwrite'; startIn: 'downloads' }) => Promise<Folder>;
@@ -52,29 +60,46 @@ export async function pickFolder(): Promise<Folder | undefined> {
   }
 }
 
-/** The names of the files directly in `folder`, for downloadSeasons' `saved`. */
-export async function namesIn(folder: Folder): Promise<string[]> {
-  const names: string[] = [];
-  for await (const entry of folder.values()) if (entry.kind === 'file') names.push(entry.name);
-  return names;
+/**
+ * The files directly in `folder`, for downloadSeasons' `saved`. An empty file
+ * is left out: a write the browser never finished leaves one behind, and it
+ * must not pass for a saved season.
+ */
+export async function filesIn(folder: Folder): Promise<SavedFile[]> {
+  const files: SavedFile[] = [];
+  for await (const entry of folder.values()) {
+    if (entry.kind !== 'file') continue;
+    const { size, lastModified } = await entry.getFile();
+    if (size > 0) files.push({ name: entry.name, modified: lastModified });
+  }
+  return files;
 }
 
 /**
  * Write each ZIP into `folder`, replacing a file of the same name. The browser
- * writes to a temporary file and swaps it in on close, so a run cut off
- * halfway leaves no half-written ZIP to be skipped as done next time.
+ * writes to a temporary file and swaps it in on close. Asking for the file
+ * creates it empty, though, so a failed write removes a file it created
+ * rather than leave it to be skipped as done next time.
  */
 export function saveToFolder(folder: Folder): Save {
   return async (name, bytes) => {
-    const file = await folder.getFileHandle(name, { create: true });
-    const out = await file.createWritable();
+    const existed = await folder.getFileHandle(name).then(
+      () => true,
+      () => false,
+    );
     try {
-      await out.write(bytes.slice());
+      const out = await (await folder.getFileHandle(name, { create: true })).createWritable();
+      try {
+        await out.write(bytes.slice());
+      } catch (err) {
+        await out.abort().catch(() => {});
+        throw err;
+      }
+      await out.close();
     } catch (err) {
-      await out.abort().catch(() => {});
+      if (!existed) await folder.removeEntry(name).catch(() => {});
       throw err;
     }
-    await out.close();
   };
 }
 

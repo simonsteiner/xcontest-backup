@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { namesIn, saveToFolder } from '../src/bookmarklet/save.ts';
+import { filesIn, saveToFolder } from '../src/bookmarklet/save.ts';
 
 /** A stand-in for a FileSystemDirectoryHandle: `files` is what the folder holds. */
 function fakeFolder(entries, { failWrite = false } = {}) {
@@ -10,9 +10,22 @@ function fakeFolder(entries, { failWrite = false } = {}) {
   const folder = {
     name: 'xcontest',
     async *values() {
-      yield* entries;
+      for (const e of entries) {
+        const { size = 10, lastModified = 1000 } = e;
+        yield e.kind === 'file'
+          ? { kind: 'file', name: e.name, getFile: async () => ({ size, lastModified }) }
+          : e;
+      }
     },
-    async getFileHandle(name) {
+    async removeEntry(name) {
+      files.delete(name);
+      log.push(`remove ${name}`);
+    },
+    async getFileHandle(name, { create = false } = {}) {
+      if (!files.has(name)) {
+        if (!create) throw new DOMException('not found', 'NotFoundError');
+        files.set(name, new Uint8Array()); // as Chromium does: the file exists, empty
+      }
       return {
         async createWritable() {
           let pending;
@@ -36,12 +49,15 @@ function fakeFolder(entries, { failWrite = false } = {}) {
   return { folder, files, log };
 }
 
-test('namesIn: the files directly in the folder, not its subfolders', async () => {
+test('filesIn: the files directly in the folder, not its subfolders or empty files', async () => {
   const { folder } = fakeFolder([
-    { kind: 'file', name: 'igc.examplePilot.world2025.zip' },
+    { kind: 'file', name: 'igc.examplePilot.world2025.zip', lastModified: 42 },
+    { kind: 'file', name: 'igc.examplePilot.world2023.zip', size: 0 },
     { kind: 'directory', name: 'igc.examplePilot.world2024.zip' },
   ]);
-  assert.deepEqual(await namesIn(folder), ['igc.examplePilot.world2025.zip']);
+  assert.deepEqual(await filesIn(folder), [
+    { name: 'igc.examplePilot.world2025.zip', modified: 42 },
+  ]);
 });
 
 test('saveToFolder: writes the bytes, replacing a file of the same name', async () => {
@@ -51,11 +67,20 @@ test('saveToFolder: writes the bytes, replacing a file of the same name', async 
   assert.deepEqual(log, ['close a.zip']);
 });
 
-test('saveToFolder: a failed write is aborted, so no half file is left to skip', async () => {
+test('saveToFolder: a failed write leaves no new file behind to skip as done', async () => {
   const { folder, files, log } = fakeFolder([], { failWrite: true });
   await assert.rejects(saveToFolder(folder)('a.zip', new Uint8Array([1])), {
     name: 'QuotaExceededError',
   });
   assert.equal(files.has('a.zip'), false);
+  assert.deepEqual(log, ['abort a.zip', 'remove a.zip']);
+});
+
+test('saveToFolder: a failed overwrite keeps the file that was there', async () => {
+  const { folder, files, log } = fakeFolder([{ kind: 'file', name: 'a.zip' }], {
+    failWrite: true,
+  });
+  await assert.rejects(saveToFolder(folder)('a.zip', new Uint8Array([1])));
+  assert.equal(files.get('a.zip'), 'old');
   assert.deepEqual(log, ['abort a.zip']);
 });

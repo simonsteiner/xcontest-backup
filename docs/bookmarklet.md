@@ -7,7 +7,7 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 - **The bookmark** (`src/bookmarklet/loader.ts`) is a short `javascript:` URL. On xcontest.org it adds one `<script>` for `https://simonsteiner.github.io/xcontest-backup/v/<version>/backup.js`, with `crossorigin` and the file's SHA-384 `integrity`, so the browser runs that exact file or nothing. Anywhere else it only says where to go.
 - **backup.js** (`src/bookmarklet/backup.ts`) refuses to run off xcontest.org, while another click is at work, or after a refusal, and otherwise opens the panel.
 - **The panel** (`src/bookmarklet/panel.ts`) sits in a shadow root. One request to the current season's my-flights lists every season, all ticked. One button downloads the ticked ones through `downloadSeasons`: one request at a time, a 1 to 3 s pause before each, a stop at the first refusal.
-- **Saving** (`src/bookmarklet/save.ts`): on Chromium the pilot picks a folder once and every ZIP is written there. A past season whose export is already in the folder is skipped without a request, so a second click resumes; the current season is always fetched again. Elsewhere, or with "Save as downloads instead", each ZIP is a normal download.
+- **Saving** (`src/bookmarklet/save.ts`): on Chromium the pilot picks a folder once and every ZIP is written there. A past season whose export is already in the folder is skipped without a request, so a second click resumes. The current season is always fetched again, and so is a past season whose file was written before the season closed (a month after its calendar year, a guess in `seasonClosed`), since it may lack the last flights. An empty file, which an unfinished write leaves, doesn't count. Elsewhere, or with "Save as downloads instead", each ZIP is a normal download, and a season counts as sent to the browser, which may still block it.
 - **Copy report** copies a redacted report (the probe of my-flights and a line per season) for a bug report.
 
 ## How a run ends
@@ -17,7 +17,7 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 | A season page or export answers some other error, or isn't a ZIP | Goes on | That row says why; it stays ticked |
 | 401, 403, 429, or a bounce to the login form | Stops | The button stays off, and another click on the bookmark only alerts until the page is reloaded |
 | The network drops, or a save fails | Stops | Says why; clicking again sends only what is left |
-| The pilot presses Stop | Stops before its next request | Clicking again sends only what is left |
+| The pilot presses Stop | Cancels the request in flight and sends nothing more | Clicking again sends only what is left |
 
 Finished seasons are unticked as they complete, so "what is left" holds for plain downloads too.
 
@@ -32,7 +32,7 @@ The server builds the site in memory with a bookmark that loads `backup.js` from
 The run in Chrome on 2026-12-19, with the folder picker pointed at the origin's private file system (the native dialog can't be driven by a script):
 
 - The bookmark added `/site/v/0.1.0/backup.js` with its `sha384-` integrity, and the panel listed 2026 (current), 2025, 2024 and 2023, all ticked.
-- Download into the folder, then Stop during 2025: 2026 was saved (3 files), the 2025 request in flight finished, nothing more was sent, and the panel said "Stopped. Click Download to fetch the rest."
+- Download into the folder, then Stop during 2025: 2026 was saved (3 files), nothing more was sent, and the panel said "Stopped. Click Download to fetch the rest." (That run predates Stop cancelling the request in flight; then the 2025 request finished first.)
 - With a 2025 export placed in the folder, Download again: 2025 "already in the folder" with no request for it, 2024 "nothing to export", 2023 saved. Requests went out 1.5 to 2.5 s apart.
 - With `FAIL=2025:429` and "Save as downloads instead": 2026 saved as a download, then the 429 stopped the run with the button off, and a second click on the bookmark only raised the alert.
 - The install page at 375 px wide, in dark mode, had no horizontal scroll.
@@ -44,5 +44,5 @@ After the first release, or against a local build:
 1. Drag the bookmark from the install page.
 2. On xcontest.org, logged in, click it. Expect all 8 seasons, the current one marked.
 3. Download into a new folder. Every season with flights should save as `igc.<pilot>.world<year>.zip` and open.
-4. Click Download again with every season ticked: past seasons say "already in the folder", and only the current one is fetched.
+4. Click Download again with every season ticked: past seasons say "already in the folder", and only the current one is fetched. (The season before the current one is fetched again if its file was saved before that season closed.)
 5. Note any refusal or surprise, and paste "Copy report" (it is redacted) into the PR or an issue.

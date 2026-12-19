@@ -20,8 +20,11 @@ async function run(routes, options = {}) {
   return { results, calls, files };
 }
 
+/** A file in the folder, written well after its season closed unless `modified` says otherwise. */
+const file = (name, modified = Date.UTC(2026, 11, 1)) => ({ name, modified });
+
 test('resume: a past season already saved is skipped without a request', async () => {
-  const saved = [`igc.${PILOT}.world2025.zip`, 'notes.txt'];
+  const saved = [file(`igc.${PILOT}.world2025.zip`), file('notes.txt')];
   const { results, calls, files } = await run(account(YEARS), { saved });
 
   assert.deepEqual(
@@ -37,12 +40,33 @@ test('resume: a past season already saved is skipped without a request', async (
 });
 
 test('resume: the current season is fetched again, as it still gains flights', async () => {
-  const saved = [`igc.${PILOT}.world2026.zip`, 'xcontest-2024.zip'];
+  const saved = [file(`igc.${PILOT}.world2026.zip`), file('xcontest-2024.zip')];
   const { results } = await run(account(YEARS), { saved });
   assert.deepEqual(
     (await results).map((r) => r.status),
     ['saved', 'saved', 'skipped'],
   );
+});
+
+test('resume: a past season saved while it was still open is fetched again', async () => {
+  // Saved in mid-2025, when 2025 was current: flights came after.
+  const saved = [file(`igc.${PILOT}.world2025.zip`, Date.UTC(2025, 6, 1))];
+  const { results } = await run(account(YEARS), { saved });
+  assert.deepEqual(
+    (await results).map((r) => r.status),
+    ['saved', 'saved', 'saved'],
+  );
+});
+
+test('resume: the current season is the one without a year, whichever page listed them', async () => {
+  const { get } = fakeGet(account(YEARS));
+  const seasons = await listSeasons(get, `${ORIGIN}/2025/world/en/my-flights/`);
+  assert.equal(seasons.find((s) => s.selected)?.year, '2025', 'the page showed 2025');
+
+  const saved = [file(`igc.${PILOT}.world2026.zip`)];
+  const save = async () => {};
+  const results = await downloadSeasons(seasons, { get, save, saved, pause: noPause });
+  assert.equal(results[0].status, 'saved', '2026 is still current, so never skipped');
 });
 
 test('a throwing get ends the run as network, and names no token', async () => {
@@ -102,6 +126,20 @@ test('aborting stops before the next request, keeping what was saved', async () 
   assert.deepEqual(done, ['2026']);
   assert.equal(files.length, 1);
   assert.equal(calls.length, 2, '2026 page and export, nothing after');
+});
+
+test('aborting during the pause sends nothing more', async () => {
+  const stop = new AbortController();
+  let pauses = 0;
+  const { results, calls } = await run(account(YEARS), {
+    signal: stop.signal,
+    pause: async () => {
+      if (++pauses === 3) stop.abort(); // before 2025's page
+    },
+  });
+
+  await assert.rejects(results, { code: 'stopped' });
+  assert.equal(calls.length, 2, '2026 page and export only');
 });
 
 test('isRefusal: only a block or a lapsed session', () => {

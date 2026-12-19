@@ -11,7 +11,9 @@ import {
   exportLink,
   exportYear,
   filename,
+  isCurrentSeason,
   isZip,
+  seasonClosed,
   seasonLinks,
   wentToLogin,
   type Season,
@@ -72,15 +74,24 @@ export type Progress =
   | { type: 'start'; season: Season; index: number; total: number }
   | { type: 'done'; result: SeasonResult };
 
+/** A file the destination already holds. */
+export interface SavedFile {
+  name: string;
+  /** When it was last written, in ms since the epoch. */
+  modified: number;
+}
+
 export interface DownloadOptions {
   get: Get;
   save: Save;
   /**
-   * File names the destination already holds. A past season whose export is
-   * among them is skipped without a request, so a second run resumes. The
-   * current season is always fetched again: it still gains flights.
+   * The files the destination already holds. A past season whose export is
+   * among them, written after the season closed, is skipped without a
+   * request, so a second run resumes. The current season is always fetched
+   * again, and so is a past one saved while it was still open: both may have
+   * gained flights since.
    */
-  saved?: Iterable<string>;
+  saved?: Iterable<SavedFile>;
   /** Checked before every request: once aborted, the run stops with XContestError('stopped'). */
   signal?: AbortSignal;
   /**
@@ -100,10 +111,12 @@ export interface DownloadOptions {
  */
 export async function listSeasons(get: Get, from: string = MY_FLIGHTS): Promise<Season[]> {
   const page = await getMyFlights(get, from);
-  const seasons = seasonLinks(page.html, page.url);
-  if (seasons.length) return seasons;
-  // No picker (a new account, or a redesign): the page itself is still a season.
-  return [{ href: page.url, year: undefined, selected: true }];
+  return seasonsOrPage(seasonLinks(page.html, page.url), page.url);
+}
+
+/** The picker's seasons, or with no picker (a new account, a redesign) the page itself as one. */
+export function seasonsOrPage(seasons: Season[], url: string): Season[] {
+  return seasons.length ? seasons : [{ href: url, year: undefined, selected: true }];
 }
 
 /** Narrow the listed seasons to the ones asked for; an unknown year is an error, not a skip. */
@@ -152,16 +165,16 @@ export async function downloadSeasons(
     stopIfAborted(signal);
     return get(url);
   };
-  const have = new Map<string, string>();
-  for (const name of saved) {
+  const complete = new Map<string, string>();
+  for (const { name, modified } of saved) {
     const year = exportYear(name);
-    if (year) have.set(year, name);
+    if (year && modified >= seasonClosed(year)) complete.set(year, name);
   }
 
   const results: SeasonResult[] = [];
   for (const [index, season] of seasons.entries()) {
     onProgress?.({ type: 'start', season, index, total: seasons.length });
-    const done = season.year !== undefined && !season.selected && have.get(season.year);
+    const done = season.year !== undefined && !isCurrentSeason(season) && complete.get(season.year);
     const result: SeasonResult = done
       ? { season, status: 'skipped', name: done }
       : await downloadSeason(season, paced, save);
@@ -172,14 +185,14 @@ export async function downloadSeasons(
 }
 
 async function downloadSeason(season: Season, get: Get, save: Save): Promise<SeasonResult> {
-  const year = season.year ?? 'this';
-  const page = await getPage(get, season.href, `the ${year} season page`);
+  const label = season.year ? `the ${season.year} season` : 'the season';
+  const page = await getPage(get, season.href, `${label} page`);
   if ('status' in page) return { season, status: 'failed', reason: `HTTP ${page.status}` };
   const link = exportLink(page.html, page.url);
   if (!link) return { season, status: 'empty' };
 
   // Never name the link in a message: it carries a download token.
-  const what = `the ${year} season export`;
+  const what = `${label} export`;
   const res = await request(get, link.href, what);
   if (!res.ok) return { season, status: 'failed', reason: `HTTP ${res.status}` };
 
@@ -276,7 +289,8 @@ function stopIfRefused(res: Response): void {
   }
 }
 
-function message(err: unknown): string {
+/** An error's message, or the thrown value itself when it isn't an Error. */
+export function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
