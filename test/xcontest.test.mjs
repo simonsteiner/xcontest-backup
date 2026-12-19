@@ -5,6 +5,7 @@ import {
   DEFAULT_NAME,
   exportLink,
   exportLinks,
+  exportYear,
   filename,
   isZip,
   sanitize,
@@ -141,4 +142,13 @@ test('exportLink: a flight detail link is never the season export', () => {
   assert.equal(exportLink(detail, BASE), undefined);
   const both = `${detail}<a href="${exportPath('2026')}">IGC</a>`;
   assert.equal(exportLink(both, BASE)?.href, `https://www.xcontest.org${exportPath('2026')}`);
+});
+
+test('exportYear: the season of a saved export, by the names we and XContest give', () => {
+  assert.equal(exportYear(`igc.${PILOT}.world2025.zip`), '2025');
+  assert.equal(exportYear('IGC.john.doe.World2024.ZIP'), '2024');
+  assert.equal(exportYear('xcontest-2023.zip'), '2023');
+  assert.equal(exportYear('igc.x.cz2025.zip'), undefined, 'another league is not this export');
+  assert.equal(exportYear('holiday-2025.zip'), undefined);
+  assert.equal(exportYear(DEFAULT_NAME), undefined);
 });

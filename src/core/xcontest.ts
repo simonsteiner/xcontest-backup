@@ -168,6 +168,19 @@ export function filename(
   return /\.zip$/i.test(path) ? sanitize(path) : sanitize(fallback);
 }
 
+/**
+ * The season a saved export is for, read off its file name, or undefined
+ * when the name is not one ours or XContest's: the server's
+ * `igc.<pilot>.world2026.zip`, or our fallback `xcontest-2026.zip`. Used to
+ * skip seasons a folder already holds.
+ */
+export function exportYear(name: string): string | undefined {
+  return (
+    /^igc\..+\.world(20\d{2})\.zip$/i.exec(name)?.[1] ??
+    /^xcontest-(20\d{2})\.zip$/i.exec(name)?.[1]
+  );
+}
+
 /** The name comes from a remote server, so it does not get to pick the path. */
 export function sanitize(name: string): string {
   const base = basename(name).replace(/[^\w.@-]+/g, '_');

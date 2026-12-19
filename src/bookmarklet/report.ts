@@ -89,6 +89,8 @@ export function formatResult(result: SeasonResult, entries: number | undefined):
       const files = entries === undefined ? 'no ZIP directory found' : `${entries} files inside`;
       return `download ${year}: saved ${result.name}, ${result.size} bytes, ${files}`;
     }
+    case 'skipped':
+      return `download ${year}: already saved as ${result.name}`;
     case 'empty':
       return `download ${year}: no export link on that season's page`;
     case 'failed':
