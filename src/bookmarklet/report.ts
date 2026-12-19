@@ -1,5 +1,5 @@
 /**
- * The spike's report as plain text, for the maintainer to read and paste back.
+ * The panel's report as plain text, for a pilot to paste into a bug report.
  *
  * It is redacted on the way out: flight links and export names carry the
  * pilot's XContest name, export links carry a signed download token with the
@@ -10,7 +10,7 @@ import type { SeasonResult } from '../core/download.ts';
 import type { ProbeReport } from '../core/probe.ts';
 
 export interface Browser {
-  /** Chromium's folder picker, which checkpoint 3 saves with when it exists. */
+  /** Chromium's folder picker, which the panel saves with when it exists. */
   directoryPicker: boolean;
 }
 
@@ -68,7 +68,7 @@ export function formatProbe(report: ProbeReport, browser: Browser): string {
     .map((l) => `  ${String(l.score).padStart(2)}  ${path(l.href)}  "${l.text}"`);
 
   return [
-    'Backup for XContest, spike report. Check it holds no name before you paste it.',
+    'Backup for XContest report. Check it holds no name before you paste it.',
     `page: ${path(report.url)}`,
     'headers:',
     ...(headers.length ? headers : ['  (no CSP, framing or cross-origin headers)']),
@@ -82,18 +82,49 @@ export function formatProbe(report: ProbeReport, browser: Browser): string {
   ].join('\n');
 }
 
-export function formatResult(result: SeasonResult, entries: number | undefined): string {
+/** "15.9 MB", or "412 kB" below a tenth of a megabyte, in the pilot's own number format. */
+export function formatSize(bytes: number): string {
+  const small = bytes < 100_000;
+  return new Intl.NumberFormat(undefined, {
+    style: 'unit',
+    unit: small ? 'kilobyte' : 'megabyte',
+    maximumFractionDigits: small ? 0 : 1,
+  }).format(small ? Math.max(1, bytes / 1e3) : bytes / 1e6);
+}
+
+/** A season's outcome in a few words, for its row in the panel. `files` counts the ZIP. */
+export function rowStatus(result: SeasonResult, files?: number): string {
+  switch (result.status) {
+    case 'saved':
+      return [
+        'saved',
+        files === undefined ? undefined : `${files} ${files === 1 ? 'file' : 'files'}`,
+        formatSize(result.size),
+      ]
+        .filter(Boolean)
+        .join(', ');
+    case 'skipped':
+      return 'already in the folder';
+    case 'empty':
+      return 'nothing to export';
+    case 'failed':
+      return `failed: ${result.reason}`;
+  }
+}
+
+/** A season's outcome as a line of the report. */
+export function formatResult(result: SeasonResult, files: number | undefined): string {
   const year = result.season.year ?? '?';
   switch (result.status) {
     case 'saved': {
-      const files = entries === undefined ? 'no ZIP directory found' : `${entries} files inside`;
-      return `download ${year}: saved ${result.name}, ${result.size} bytes, ${files}`;
+      const inside = files === undefined ? 'no ZIP directory found' : `${files} files inside`;
+      return `${year}: saved ${result.name}, ${result.size} bytes, ${inside}`;
     }
     case 'skipped':
-      return `download ${year}: already saved as ${result.name}`;
+      return `${year}: skipped, already saved as ${result.name}`;
     case 'empty':
-      return `download ${year}: no export link on that season's page`;
+      return `${year}: no export link on that season's page`;
     case 'failed':
-      return `download ${year}: failed, ${result.reason}`;
+      return `${year}: failed, ${result.reason}`;
   }
 }
