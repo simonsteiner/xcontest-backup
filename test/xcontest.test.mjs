@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  DEFAULT_NAME,
+  exportLink,
+  exportLinks,
+  filename,
+  isLoggedIn,
+  isZip,
+  sanitize,
+  seasonLinks,
+} from '../src/core/xcontest.ts';
+import { PILOT, seasonPicker, zipBytes } from './fixtures.mjs';
+
+const BASE = 'https://www.xcontest.org/world/en/my-flights/';
+
+test('exportLinks: the season archive outranks a single flight track', () => {
+  const html = `
+    <a href="/world/en/flights/detail:${PILOT}/1.8.2026/09:28">download IGC</a>
+    <a href="/util/igc-zip/season:2026">download all flights (IGC, zip)</a>
+    <a href="/world/en/rules/">Rules</a>`;
+
+  const links = exportLinks(html, BASE);
+  assert.equal(links.length, 2);
+  assert.equal(links[0].href, 'https://www.xcontest.org/util/igc-zip/season:2026');
+  assert.equal(links[0].text, 'download all flights (IGC, zip)');
+});
+
+test('exportLinks: resolves relative hrefs and decodes entities', () => {
+  const html = `<a href="?do=igcZip&amp;year=2026" title="IGC archive">export</a>`;
+  assert.equal(exportLinks(html, BASE)[0].href, `${BASE}?do=igcZip&year=2026`);
+});
+
+test('exportLinks: ignores links that are not about tracks', () => {
+  const html = `<a href="#top">top</a><a href="javascript:void(0)">igc</a><a href="/world/en/">home</a>`;
+  assert.deepEqual(exportLinks(html, BASE), []);
+});
+
+test('seasonLinks: reads every season off the year picker', () => {
+  const seasons = seasonLinks(seasonPicker(['2026', '2025', '2024', '2021'], '2026'), BASE);
+
+  assert.deepEqual(
+    seasons.map((s) => s.year),
+    ['2026', '2025', '2024', '2021'],
+  );
+  // The current season is the one with no year in its path.
+  assert.equal(seasons[0].href, 'https://www.xcontest.org/world/en/my-flights/');
+  assert.equal(seasons[0].selected, true);
+  assert.equal(seasons[1].href, 'https://www.xcontest.org/2025/world/en/my-flights/');
+  assert.equal(seasons[1].selected, false);
+});
+
+test('seasonLinks: marks the season the page is showing', () => {
+  const seasons = seasonLinks(seasonPicker(['2026', '2025'], '2025'), BASE);
+  assert.deepEqual(
+    seasons.map((s) => s.selected),
+    [false, true],
+  );
+});
+
+test('seasonLinks: ignores options that are not seasons, and duplicates', () => {
+  const html = `<select><option value="/world/en/flights/">All flights</option>
+    <option value="">pick one</option><option>no value</option>
+    <option data-value="/2020/world/en/my-flights/">no real value</option></select>
+    <select><option value="/2025/world/en/my-flights/">2025</option>
+    <option value="/2025/world/en/my-flights/">2025 again</option></select>`;
+  assert.deepEqual(
+    seasonLinks(html, BASE).map((s) => s.year),
+    ['2025'],
+  );
+});
+
+test('isLoggedIn: only my-flights itself, answered with 200', () => {
+  assert.equal(isLoggedIn({ status: 200, url: BASE }), true);
+  assert.equal(isLoggedIn({ status: 401, url: BASE }), false);
+  assert.equal(isLoggedIn({ status: 200, url: 'https://www.xcontest.org/world/en/login/' }), false);
+  assert.equal(isLoggedIn({ status: 200, url: 'https://www.xcontest.org/registration/' }), false);
+});
+
+test('isZip: checks the local file header magic', () => {
+  assert.equal(isZip(zipBytes()), true);
+  assert.equal(isZip(new TextEncoder().encode('<!DOCTYPE html>')), false);
+  assert.equal(isZip(new Uint8Array()), false);
+});
+
+test('filename: prefers the name the server chose', () => {
+  const url = 'https://www.xcontest.org/util/igc-zip/';
+  const name = `igc.${PILOT}.world2026.zip`;
+  assert.equal(filename(`attachment; filename="${name}"`, url), name);
+  assert.equal(filename(`attachment; filename*=UTF-8''${name}`, url), name);
+});
+
+test('filename: malformed percent-encoding falls back to the plain name', () => {
+  const disposition = `attachment; filename*=UTF-8''bad%E0%A4%A.zip; filename="plain.zip"`;
+  assert.equal(filename(disposition, 'https://x.org/'), 'plain.zip');
+});
+
+test('filename: falls back to the URL, then to a default', () => {
+  assert.equal(filename(null, 'https://x.org/a/igc.me.world2026.zip'), 'igc.me.world2026.zip');
+  assert.equal(filename(null, 'https://x.org/util/igc-zip/'), DEFAULT_NAME);
+  assert.equal(filename(undefined, 'not a url'), DEFAULT_NAME);
+});
+
+test('filename: a remote server does not get to pick the path', () => {
+  assert.equal(
+    filename('attachment; filename="../../.ssh/id_ed25519"', 'https://x.org/a.zip'),
+    'id_ed25519',
+  );
+  assert.equal(sanitize('/etc/passwd'), 'passwd');
+  assert.equal(sanitize('C:\\Windows\\win.ini'), 'win.ini');
+  assert.equal(sanitize('..'), DEFAULT_NAME);
+  assert.equal(sanitize('a b?.zip'), 'a_b_.zip');
+});
+
+test('exportLink: a flight detail link is never the season export', () => {
+  const detail = `<a href="/world/en/flights/detail:${PILOT}/1.8.2026/09:28">download IGC</a>`;
+  assert.equal(exportLink(detail, BASE), undefined);
+  const both = `${detail}<a href="/util/igc-zip/season:2026">IGC zip</a>`;
+  assert.equal(exportLink(both, BASE)?.href, 'https://www.xcontest.org/util/igc-zip/season:2026');
+});
