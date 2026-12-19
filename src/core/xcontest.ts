@@ -1,0 +1,169 @@
+/**
+ * What we know about XContest's my-flights pages, as pure functions over HTML.
+ *
+ * Nothing here makes a request. The CLI and the bookmarklet fetch pages their
+ * own way (see download.ts) and hand the HTML in, so every guess about the
+ * markup can be tested against a fixture.
+ */
+
+import { attr, decodeEntities, text } from './html.ts';
+
+/** The current season's my-flights. Older seasons prefix the year: /2025/world/en/my-flights/. */
+export const MY_FLIGHTS = 'https://www.xcontest.org/world/en/my-flights/';
+
+/** Used when neither the server nor the URL offers a usable file name. */
+export const DEFAULT_NAME = 'xcontest-export.zip';
+
+export interface Season {
+  /** my-flights for that season, absolute. */
+  href: string;
+  /** "2026", or undefined when neither the label nor the path names a year. */
+  year: string | undefined;
+  /** The season the page is showing. */
+  selected: boolean;
+}
+
+export interface ExportLink {
+  href: string;
+  text: string;
+  score: number;
+}
+
+/**
+ * Every season the account can see, from the year picker on my-flights.
+ *
+ * The picker is an unnamed `<select>` of plain URLs; the current season has no
+ * year in its path, so the year is read from the option's label ("World
+ * XContest 2026") and only falls back to the path. Newest first, as the page
+ * lists them.
+ */
+export function seasonLinks(html: string, base: string): Season[] {
+  const seen = new Set<string>();
+  const out: Season[] = [];
+
+  for (const [, attrs = '', label = ''] of html.matchAll(
+    /<option\b([^>]*)>([\s\S]*?)<\/option>/gi,
+  )) {
+    const value = attr(attrs, 'value');
+    if (!value || !/my-flights/.test(value)) continue;
+
+    const href = resolve(value, base);
+    if (!href || seen.has(href)) continue;
+    seen.add(href);
+
+    const year = /\b(20\d{2})\b/.exec(text(label))?.[1] ?? /\/(20\d{2})\//.exec(value)?.[1];
+    out.push({ href, year, selected: /(?:^|\s)selected\b/i.test(attrs) });
+  }
+
+  return out;
+}
+
+/**
+ * Rank a page's links by how much they look like the season's IGC export.
+ *
+ * The export control isn't marked up as anything in particular, so this
+ * scores on what survives a redesign: the archive extension and the word IGC.
+ * Everything found is returned, best first, so `probe` can show the whole
+ * list when the best guess is wrong.
+ */
+export function exportLinks(html: string, base: string): ExportLink[] {
+  const found: ExportLink[] = [];
+
+  for (const [tag, attrs = '', inner = ''] of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const raw = attr(attrs, 'href');
+    if (!raw || /^(#|javascript:|mailto:)/i.test(raw)) continue;
+
+    const href = resolve(raw, base);
+    if (!href) continue;
+
+    const hay = tag.toLowerCase();
+    if (!/igc|\.zip/.test(hay)) continue;
+
+    let score = 1;
+    if (/\.zip/.test(hay)) score += 4;
+    if (/igc/.test(hay)) score += 2;
+    // "download all", "export": the bulk one, not a single flight's track.
+    if (/\ball\b|export|archiv/.test(hay)) score += 2;
+    if (/\bdownload\b/.test(hay)) score += 1;
+    // A flight detail page is one track, not the season.
+    if (/detail:/.test(hay)) score -= 3;
+
+    found.push({ href, text: text(inner), score });
+  }
+
+  return found.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The season's export link, or undefined when the page has none.
+ *
+ * A flight detail link is never the export, however well it scores: on a
+ * page whose export is missing, it would otherwise win and download one track.
+ */
+export function exportLink(html: string, base: string): ExportLink | undefined {
+  return exportLinks(html, base).find((l) => !/detail:/.test(l.href));
+}
+
+/**
+ * Whether a request for my-flights ended up on the login or registration form.
+ *
+ * my-flights answers 401 to strangers; a lapsed session may instead be
+ * redirected to one of those forms, which answer 200.
+ */
+export function wentToLogin(url: string): boolean {
+  return /\/(login|registration)\b/.test(url);
+}
+
+/** PK\x03\x04: cheap proof that we got an archive and not an error page. */
+export function isZip(bytes: Uint8Array): boolean {
+  return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
+/**
+ * Prefer the name the server chose: it carries the pilot and the season.
+ * `fallback` should differ per season, or seasons overwrite each other.
+ */
+export function filename(
+  disposition: string | null | undefined,
+  url: string,
+  fallback: string = DEFAULT_NAME,
+): string {
+  const utf8 = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition ?? '');
+  if (utf8?.[1]) {
+    try {
+      return sanitize(decodeURIComponent(utf8[1]));
+    } catch {
+      // Malformed percent-encoding: fall through to the plain parameter.
+    }
+  }
+  const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition ?? '');
+  if (plain?.[1]) return sanitize(plain[1]);
+
+  let path = '';
+  try {
+    path = basename(new URL(url).pathname);
+  } catch {
+    // Not a URL: the default below.
+  }
+  return /\.zip$/i.test(path) ? sanitize(path) : sanitize(fallback);
+}
+
+/** The name comes from a remote server, so it does not get to pick the path. */
+export function sanitize(name: string): string {
+  const base = basename(name).replace(/[^\w.@-]+/g, '_');
+  // '..' would resolve out of the output directory; '.' is the directory.
+  return base === '' || base === '.' || base === '..' ? DEFAULT_NAME : base;
+}
+
+/** The last path segment, splitting on either slash (a Windows name may arrive). */
+function basename(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? '';
+}
+
+function resolve(raw: string, base: string): string | undefined {
+  try {
+    return new URL(decodeEntities(raw), base).toString();
+  } catch {
+    return undefined;
+  }
+}
