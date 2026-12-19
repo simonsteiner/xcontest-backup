@@ -2,6 +2,8 @@
 
 A throwaway bookmarklet that puts the guesses in `src/core` in front of the real, logged-in my-flights page before the real panel is built. It is the gate in [plan.md](plan.md): if XContest blocks it, rethink before checkpoint 3.
 
+**Retired in checkpoint 3.** The [bookmarklet](bookmarklet.md) replaced it, and its report lives on behind the panel's "Copy report". `spike.ts` and `npm run build:spike` are gone; this page stays as the record of what the gate found. The code it describes is at commit `df7121c`.
+
 ## What it does
 
 `src/bookmarklet/spike.ts`, bundled whole into a `javascript:` URL by `scripts/build-spike.mjs`, so nothing has to be hosted yet.
