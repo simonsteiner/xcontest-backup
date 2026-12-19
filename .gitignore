@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+
+# Downloaded exports and loose tracks: personal flight data, never committed.
+# Test fixtures live under test/ and are written by hand.
+/backups/
+/*.zip
+/*.igc
+
+# A saved XContest session (cookie) or browser profile: a live login.
+.xcontest-backup/
