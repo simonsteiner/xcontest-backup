@@ -49,7 +49,7 @@ test('formatProbe: a report with no pilot name once redacted', async () => {
 
   assert.ok(!text.includes(PILOT), text);
   assert.match(text, /^ {2}2026 \(shown\) {2}\/world\/en\/my-flights\/$/m);
-  assert.match(text, /^export link: \/util\/igc-zip\/season:2026$/m);
+  assert.match(text, /^export link: \/util\/export\/igc\/\?token=<token>$/m);
   assert.match(text, /no CSP, framing or cross-origin headers/);
   assert.match(text, /folder picker yes/);
 });
