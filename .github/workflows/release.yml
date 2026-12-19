@@ -1,0 +1,120 @@
+# On a v* tag: check and build, publish backup.js on the tag's GitHub Release,
+# then deploy GitHub Pages with the install page and every release's backup.js
+# under v/<version>/, so bookmarks made for older versions keep working
+# (docs/adr/0002-old-versions-live-on-releases.md, docs/release.md).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+# One deploy at a time; never cancel one halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        # No cache: a release builds from the lockfile alone, never from a
+        # cache another run could have poisoned.
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: The tag names the version in package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG, but package.json is at $version"
+            exit 1
+          fi
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: _site
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: _site
+      # A re-run must not swap the file under bookmarks already made for this
+      # version: if the release has a backup.js, the build has to match it.
+      - name: Publish backup.js on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          file="_site/v/${TAG#v}/backup.js"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release download "$TAG" --repo "$REPO" --pattern backup.js --dir published
+            cmp "$file" published/backup.js || {
+              echo "::error::the rebuilt backup.js differs from the one already on release $TAG"
+              exit 1
+            }
+          else
+            gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes "$file"
+          fi
+
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: _site
+      # A Pages deploy replaces the whole site, so put back every earlier
+      # version. A release without its backup.js fails the deploy rather than
+      # silently dropping a version some bookmark still loads.
+      - name: Add every earlier release's backup.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release list --repo "$REPO" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName' |
+            while read -r tag; do
+              if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                echo "skipping $tag: not a vX.Y.Z release"
+                continue
+              fi
+              dir="_site/v/${tag#v}"
+              [ -e "$dir/backup.js" ] && continue
+              gh release download "$tag" --repo "$REPO" --pattern backup.js --dir "$dir"
+            done
+          find _site -type f | sort
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
