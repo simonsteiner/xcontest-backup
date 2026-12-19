@@ -36,11 +36,6 @@ export function text(html: string, max = 80): string {
     .slice(0, max);
 }
 
-/** The page's <title>, for telling a login page from the one we asked for. */
-export function title(html: string): string | undefined {
-  return text(/<title>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '', 200) || undefined;
-}
-
 /** One attribute's value out of a tag's attribute string. */
 export function attr(attrs: string, name: string): string | undefined {
   // (?:^|\s), not \b: `value` must not match inside `data-value`.
