@@ -37,7 +37,7 @@ Core reads the season picker on my-flights (every season the account has, so no 
 ### Bookmarklet
 
 - The install page has a "Backup for XContest" link the pilot drags to the bookmarks bar once.
-- The bookmark is a short loader: it adds a `<script>` from `https://simonsteiner.github.io/xcontest-backup/v/<version>/backup.js` with an `integrity="sha384-..."` hash. XContest's my-flights sent no Content-Security-Policy header to a logged-out request (checked 2026-12-19), so the script should load; checkpoint 2 confirms it on the logged-in page.
+- The bookmark is a short loader: it adds a `<script>` from `https://simonsteiner.github.io/xcontest-backup/v/<version>/backup.js` with an `integrity="sha384-..."` hash. XContest's my-flights sent no Content-Security-Policy header to a logged-out request (checked 2026-12-19), and checkpoint 2 confirmed the logged-in page has none either.
 - The script runs inside the pilot's logged-in session, so fetches to xcontest.org carry the session cookie automatically. No token handling at all.
 - A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
 - Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
@@ -123,7 +123,7 @@ docs/            plan.md, adr/
 Each one ends with a pushed PR, a short summary, and a stop until told to continue.
 
 1. **Skeleton and core** (done). Repo, tooling, core ported from the reference script with its tests, `downloadSeasons` against fixtures. No network.
-2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Built; how to run it and the questions it answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
+2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Passed on 2026-12-19; the answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
 3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag.
 4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only.
 5. **CLI and binaries.** Commands above, release matrix, README install steps per OS.

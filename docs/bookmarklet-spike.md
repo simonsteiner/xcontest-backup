@@ -50,7 +50,7 @@ The smoke runs in Chrome on 2026-12-19 gave:
 
 ## What the gate needs answered
 
-Record the answers here from the maintainer's run on the real page. The first run (2026-12-19, Chrome, logged in, on the current season) gave the probe report; the download is still to come.
+Record the answers here from the maintainer's run on the real page. The run on 2026-12-19 (Chrome, logged in) passed the gate: the probe on the current season, then one download of 2026.
 
 What the real page showed:
 
@@ -58,13 +58,15 @@ What the real page showed:
 - Seasons: 8 on the picker. The shown one is the current season at `/world/en/my-flights/`, and the older ones are at `/<year>/world/en/my-flights/`. Years where the pilot didn't fly are missing.
 - The export link is not a ZIP path like the fixtures' `/util/igc-zip/season:<year>`. It is `/util/export/igc/?token=<JWT>`, with the link text `IGC`. It was the only candidate, scored 6. The JWT's claims name the target (`export.igc`), the league, the season (`volume`) and the pilot's id, and the one seen expired about an hour after the report was taken. So each season page has to be fetched right before its export, which is what `downloadSeasons` already does. Never paste the raw token anywhere: it is a working download credential until it expires.
 - The folder picker exists.
+- The 2026 download saved under the server's name, `igc.<pilot>.world2026.zip`: 15.9 MB holding 165 `.IGC` files (61 MB unpacked), and it opens. The server sends that name, because the token URL has none in it.
+- There were no refusals and no other surprises.
 - The first report showed the token in full. `redact` now masks it.
 
 | Question | Why it matters | Answer |
 |---|---|---|
 | Does the bookmark run on the logged-in page? | Checkpoint 3 is a bookmarklet | Yes, the panel came up and probed |
 | What does the `script from GitHub Pages` line say, and is there a CSP header or `<meta>`? | The loader adds a script from Pages, pinned by SRI | `allowed`; no CSP header or `<meta>` |
-| Does the season list match the picker? | `seasonLinks` | pending |
+| Does the season list match the picker? | `seasonLinks` | Yes, 8 seasons |
 | Is the export link the season's ZIP, and not a flight's IGC? | `exportLink` | Yes: `/util/export/igc/?token=`, a token whose claims name the season and the pilot, not one flight |
-| Does the download save under the server's name, and does the ZIP open with the season's flights? | `filename`, `isZip` | pending |
-| Any refusal (401, 403, 429) or other surprise? | The politeness rules | pending |
+| Does the download save under the server's name, and does the ZIP open with the season's flights? | `filename`, `isZip` | Yes: `igc.<pilot>.world2026.zip`, 165 IGC files |
+| Any refusal (401, 403, 429) or other surprise? | The politeness rules | None |
