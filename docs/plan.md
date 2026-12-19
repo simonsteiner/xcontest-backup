@@ -1,0 +1,135 @@
+# Plan: Backup for XContest
+
+Download every season of your own XContest flights (unofficial, not affiliated with XContest) as IGC files, in one click or one command, and optionally strip personal data before you share them.
+
+Pilots own their flight data. This tool gets it out of XContest for the pilot, in the pilot's own logged-in session, so they can keep it, move it, or donate it to research.
+
+## Goals
+
+- **One click in the browser** (bookmarklet): no install, no login handling, works wherever the pilot is already logged in to XContest.
+- **One command on the computer** (CLI): `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one season. The pilot logs in once in a Chrome window the tool opens; the tool picks up the session by itself.
+- **Optional personal data removal**, shared by both front ends.
+- One public repo, MIT licensed. The install page and bookmarklet ship on GitHub Pages; CLI binaries ship as GitHub Releases.
+
+## Non-goals
+
+- **Automating the XContest login.** The login form is guarded by Cloudflare Turnstile on purpose. A person always logs in; the tool never sees a password and never tries to pass the check itself.
+- **Other pilots' flights.** Only the pilot's own my-flights exports, one request per season. No crawling, no ranking scrapes.
+- **Hosting donated data.** A donation endpoint is a later, separate project; this repo only produces clean files.
+
+## How it works
+
+### The one seam
+
+Both front ends share `src/core`. They differ only in how a request carries the session and where a file lands, so core takes those as functions:
+
+```ts
+const seasons = await listSeasons(get);           // also the session check
+const picked = pickSeasons(seasons, 'all');       // or 'current', or ['2024', '2025']
+await downloadSeasons(picked, { get, save, onProgress });
+
+get:  (url) => Promise<Response>                  // bookmarklet: same-origin fetch; CLI: fetch with cookie + UA
+save: (name, bytes) => Promise<void>              // bookmarklet: folder picker or download; CLI: write to --out
+```
+
+Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link, checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying.
+
+### Bookmarklet
+
+- The install page has a "Backup for XContest" link the pilot drags to the bookmarks bar once.
+- The bookmark is a short loader: it adds a `<script>` from `https://simonsteiner.github.io/xcontest-backup/v/<version>/backup.js` with an `integrity="sha384-..."` hash. XContest's my-flights sent no Content-Security-Policy header to a logged-out request (checked 2026-12-19), so the script should load; checkpoint 2 confirms it on the logged-in page.
+- The script runs inside the pilot's logged-in session, so fetches to xcontest.org carry the session cookie automatically. No token handling at all.
+- A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
+- Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
+- Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/`; a new release means re-dragging the bookmark, and the panel says when a newer one exists. The script talks to nothing but xcontest.org.
+- Phones: bookmarklets work but are fiddly to install. Document it; a browser extension with the same panel is the fallback if it matters.
+
+### CLI
+
+1. Load the saved session (cookie and User-Agent, mode 600 in the config dir) and try my-flights.
+2. If it is missing or expired: find Chrome, Edge, Brave or Chromium; start it with its own profile in the config dir and a debugging port (`--user-data-dir=... --remote-debugging-port=0 --no-first-run`), at the XContest login page.
+3. The pilot logs in as usual. The tool does not attach to the page meanwhile; it only polls the local `/json/list` endpoint for the tab's URL.
+4. Once the tab is on my-flights and logged in, the tool asks the browser for its cookies (`Storage.getCookies` over the browser's debug WebSocket), keeps the xcontest.org ones and the browser's User-Agent, closes the window and saves the session.
+5. Download with plain `fetch`, as the original script does.
+6. Fallback: `xcontest-backup session --paste` keeps the DevTools "Copy as cURL" handover, for when no Chromium browser is installed or step 3 turns out not to work.
+
+Commands: `xcontest-backup [--year YYYY ...] [--out DIR] [--clean]`, `xcontest-backup session [--paste]`, `xcontest-backup probe`, `xcontest-backup logout` (deletes the saved session and the browser profile, which also holds a logged-in session).
+
+Packaging: Node single executable applications, built on a three-OS matrix and attached to the release. Unsigned binaries trigger Windows SmartScreen and macOS Gatekeeper; the README shows how to get past each. Signing is a later decision.
+
+### Removing personal data
+
+Pseudonymous, not anonymous: a public XContest flight can be matched by date, takeoff and distance. The UI says so.
+
+| Where | Holds | Default |
+|---|---|---|
+| `HFPLT`, `HFCM2`, `HFCID` headers | pilot, co-pilot, competition ID | removed |
+| `HFGID` header, A record serial | glider registration, logger serial | removed |
+| `HFGTY` header | glider model | kept (option to remove) |
+| L records | free-text comments, app IDs | removed |
+| G record | security signature, invalid after any edit | removed |
+| file names, archive name | XContest username | renamed to a content hash |
+| first and last fixes | home, for garden takeoffs or landings | optional privacy radius trims them |
+
+Cleaning runs in core, so the bookmarklet and the CLI produce identical files. Archives are rewritten with fflate.
+
+## What we borrow
+
+### From our reference project (our own code, relicensed MIT)
+
+| Piece | Becomes |
+|---|---|
+| The XContest download script: `seasonLinks`, `exportLinks`, `filename`, `sanitize`, `parsePaste`, the logged-in check, the ZIP magic check | `src/core/xcontest.ts`, with its existing tests |
+| The ADR on manual login and Turnstile | `docs/adr/0001-a-person-logs-in.md` |
+| The IGC parser (`parseIgc`) | header and B-record parsing for cleaning and for a fix-count sanity check |
+| `sha256Hex` | content-hash file names |
+| Dependency-free ZIP reader and its tests | only if we drop fflate for reading |
+| Tooling | `node --test` on `test/*.test.mjs`, `.ts` specifiers run directly by Node, lefthook with the shared token-budget and dash hooks and rumdl, oxlint, prettier, AGENTS.md, GLOSSARY.md, ADRs |
+
+### From other projects (none has a license, so ideas only, our own code)
+
+| Project | Idea |
+|---|---|
+| d542east/paraglider-hours-tracker | A bookmarklet as the no-install path, built from source and unit-tested; a drag-to-bookmarks install page |
+| rappakos/paraglider-stats | `showDirectoryPicker` with resume by skipping files already saved; random pauses between requests |
+| o-kazmir/xcontest-saver | A "what it does not do" section in the README; only acts on a click |
+| cjessett/xcontest-pipeline | Stop on errors, never hammer an access denial |
+
+### Libraries
+
+- `fflate` (MIT): read and write ZIPs in the browser and in Node.
+- `esbuild`: bundle the bookmarklet.
+- Nothing else at runtime. The CLI uses Node's built-in `fetch` and `WebSocket`.
+
+## Layout
+
+```text
+src/core/        html.ts, xcontest.ts, download.ts; later clean.ts, igc.ts (isomorphic: no node: imports, enforced by oxlint)
+src/bookmarklet/ loader.ts, panel.ts, save.ts
+src/cli/         paste.ts; later main.ts, chrome.ts, session.ts
+site/            index.html (install page, how it works, privacy)
+test/            *.test.mjs, with HTML fixtures of my-flights and small IGC samples
+docs/            plan.md, adr/
+```
+
+## Release
+
+- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, deploy Pages (keeping earlier `v/` folders), build the three binaries and attach them to the GitHub Release.
+- Workflows pin actions by SHA and grant the least permissions (Pages: `pages: write`, `id-token: write`; release: `contents: write`).
+
+## Checkpoints
+
+Each one ends with a pushed PR, a short summary, and a stop until told to continue.
+
+1. **Skeleton and core** (done). Repo, tooling, core ported from the reference script with its tests, `downloadSeasons` against fixtures. No network.
+2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further.
+3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag.
+4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only.
+5. **CLI and binaries.** Commands above, release matrix, README install steps per OS.
+6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above.
+
+## Open questions
+
+- Publish to npm as well, for `npx xcontest-backup`? Cheap to add after checkpoint 5.
+- Sign the binaries? Costs money every year; decide once people use them.
+- Write to XContest about the project before or after the first release?
