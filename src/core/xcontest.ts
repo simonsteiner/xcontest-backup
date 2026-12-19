@@ -52,7 +52,7 @@ export function seasonLinks(html: string, base: string): Season[] {
     seen.add(href);
 
     const year = /\b(20\d{2})\b/.exec(text(label))?.[1] ?? /\/(20\d{2})\//.exec(value)?.[1];
-    out.push({ href, year, selected: /\bselected\b/i.test(attrs) });
+    out.push({ href, year, selected: /(?:^|\s)selected\b/i.test(attrs) });
   }
 
   return out;

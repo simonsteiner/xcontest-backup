@@ -59,6 +59,17 @@ test('seasonLinks: marks the season the page is showing', () => {
   );
 });
 
+test('seasonLinks: aria-selected and data-selected are not selected', () => {
+  const html = `<select>
+    <option value="/world/en/my-flights/" aria-selected="false">2026</option>
+    <option value="/2025/world/en/my-flights/" data-selected>2025</option>
+  </select>`;
+  assert.deepEqual(
+    seasonLinks(html, BASE).map((s) => s.selected),
+    [false, false],
+  );
+});
+
 test('seasonLinks: ignores options that are not seasons, and duplicates', () => {
   const html = `<select><option value="/world/en/flights/">All flights</option>
     <option value="">pick one</option><option>no value</option>
