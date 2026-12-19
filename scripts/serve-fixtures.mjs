@@ -13,8 +13,12 @@ const routes = account(['2026', '2025', '2024'], { empty: ['2024'] });
 
 createServer(async (req, res) => {
   if (req.url === '/spike.js') {
-    res.writeHead(200, { 'content-type': 'text/javascript' });
-    res.end(await readFile(new URL('../dist/spike.js', import.meta.url)));
+    const code = await readFile(new URL('../dist/spike.js', import.meta.url)).catch(() => null);
+    if (!code) {
+      res.writeHead(404).end('no dist/spike.js: run npm run build:spike first');
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/javascript' }).end(code);
     return;
   }
   const route = routes[ORIGIN + req.url];
