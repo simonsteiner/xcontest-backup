@@ -1,0 +1,27 @@
+{
+  "name": "xcontest-backup",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unofficial: download every season of your own XContest flights as IGC files.",
+  "license": "MIT",
+  "repository": "github:simonsteiner/xcontest-backup",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test 'test/**/*.test.mjs'",
+    "lint": "oxlint --deny-warnings . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "lefthook": "^2.3.3",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "rumdl": "^0.4.1",
+    "typescript": "^7.1.2"
+  }
+}

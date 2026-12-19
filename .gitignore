@@ -10,3 +10,6 @@ dist/
 
 # A saved XContest session (cookie) or browser profile: a live login.
 .xcontest-backup/
+
+# rumdl's lint cache
+.rumdl_cache/
