@@ -8,12 +8,27 @@
  * itself; nothing here reads or stores it.
  */
 
-import { downloadSeasons, type Get, type Save } from '../core/download.ts';
+import { XContestError, downloadSeasons, type Get, type Save } from '../core/download.ts';
 import { probe } from '../core/probe.ts';
 import { zipEntries, type Season } from '../core/xcontest.ts';
-import { formatProbe, formatResult, redact } from './report.ts';
+import { formatProbe, formatResult, pilotNames, redact } from './report.ts';
 
 const ID = 'xcontest-backup-spike';
+
+/**
+ * Set on <html> while a request to XContest is running. Each click on the
+ * bookmark runs a fresh copy of this script, so the page is the only place
+ * two runs can see each other.
+ */
+const BUSY = 'xcontestBackupBusy';
+
+/** Where checkpoint 3's loader will fetch the script from. */
+const PAGES = 'https://simonsteiner.github.io/xcontest-backup/';
+/**
+ * SHA-384 of an empty file. The check below only asks whether the page's CSP
+ * lets the request out; whatever comes back never runs unless it is empty.
+ */
+const NOTHING = 'sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb';
 
 const STYLE = `
   .box { position: fixed; top: 12px; right: 12px; z-index: 2147483647; width: min(720px, 92vw);
@@ -30,7 +45,23 @@ function main(): void {
     alert('Backup for XContest: open xcontest.org, log in, then click the bookmark again.');
     return;
   }
+  if (document.documentElement.dataset[BUSY]) {
+    alert(
+      'Backup for XContest: the last click is still talking to XContest. Wait for it to finish.',
+    );
+    return;
+  }
   void run();
+}
+
+/** Run `work` with the page marked busy, so a second click can't start requests alongside it. */
+async function exclusive<T>(work: () => Promise<T>): Promise<T> {
+  document.documentElement.dataset[BUSY] = '1';
+  try {
+    return await work();
+  } finally {
+    delete document.documentElement.dataset[BUSY];
+  }
 }
 
 async function run(): Promise<void> {
@@ -57,8 +88,9 @@ async function run(): Promise<void> {
     root.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)!;
 
   const lines: string[] = [];
+  let names: string[] = [];
   const show = (line: string): void => {
-    lines.push(redact(line));
+    lines.push(redact(line, names));
     pre.textContent = lines.join('\n');
   };
 
@@ -72,8 +104,11 @@ async function run(): Promise<void> {
 
   const get: Get = (url) => fetch(url, { credentials: 'same-origin' });
   let seasons: Season[] = [];
+  button('close').disabled = true;
   try {
-    const report = await probe(get, new URL('/world/en/my-flights/', location.origin).href);
+    const from = new URL('/world/en/my-flights/', location.origin).href;
+    const report = await exclusive(() => probe(get, from));
+    names = pilotNames(report);
     lines.length = 0;
     show(formatProbe(report, { directoryPicker: 'showDirectoryPicker' in window }));
     seasons = report.seasons.length
@@ -82,7 +117,10 @@ async function run(): Promise<void> {
   } catch (err) {
     show(`stopped: ${message(err)}`);
     return;
+  } finally {
+    button('close').disabled = false;
   }
+  show(`script from GitHub Pages: ${await scriptCheck()}`);
 
   for (const s of seasons) {
     select.append(new Option(s.year ?? 'this season', s.href, false, s.selected));
@@ -94,6 +132,7 @@ async function run(): Promise<void> {
     const season = seasons[select.selectedIndex];
     if (!season) return;
     button('download').disabled = true;
+    button('close').disabled = true;
     show(`download ${season.year ?? '?'}: started`);
 
     let entries: number | undefined;
@@ -101,15 +140,54 @@ async function run(): Promise<void> {
       entries = zipEntries(bytes);
       download(name, bytes);
     };
+    let again = true;
     try {
-      const [result] = await downloadSeasons([season], { get, save });
+      const [result] = await exclusive(() => downloadSeasons([season], { get, save }));
       if (result) show(formatResult(result, entries));
     } catch (err) {
       show(`stopped: ${message(err)}`);
+      // A refusal or a lapsed session: never offer the same request again.
+      if (err instanceof XContestError) {
+        again = false;
+        show('Reload the page later to try again.');
+      }
     } finally {
-      button('download').disabled = false;
+      button('download').disabled = !again;
+      button('close').disabled = false;
     }
   };
+}
+
+/**
+ * Whether the page lets a <script> from GitHub Pages in, which checkpoint 3's
+ * loader needs. A bookmarklet often runs even where the page's CSP would stop
+ * the scripts it adds, so this asks the browser rather than reading headers.
+ */
+function scriptCheck(): Promise<string> {
+  return new Promise((done) => {
+    const script = document.createElement('script');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (answer: string): void => {
+      document.removeEventListener('securitypolicyviolation', onViolation);
+      clearTimeout(timer);
+      script.remove();
+      done(answer);
+    };
+    const onViolation = (e: SecurityPolicyViolationEvent): void => {
+      if (e.blockedURI.startsWith(PAGES)) finish(`blocked by CSP (${e.effectiveDirective})`);
+    };
+    document.addEventListener('securitypolicyviolation', onViolation);
+    // A violation is reported alongside the error event, so give it a moment to arrive.
+    script.onerror = () => {
+      timer = setTimeout(() => finish('allowed (the file is not there yet, as expected)'), 500);
+    };
+    script.onload = () => finish('allowed');
+    timer = setTimeout(() => finish('no answer within 10 s'), 10_000);
+    script.crossOrigin = 'anonymous';
+    script.integrity = NOTHING;
+    script.src = `${PAGES}csp-check.js`;
+    document.head.append(script);
+  });
 }
 
 /** A plain download: checkpoint 3 adds the folder picker. */

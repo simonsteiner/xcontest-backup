@@ -13,8 +13,12 @@ A throwaway bookmarklet that puts the guesses in `src/core` in front of the real
    - the response headers that would stop checkpoint 3's loader from adding a `<script>` (CSP, framing, cross-origin);
    - a `<meta>` CSP if there is one;
    - whether the browser has the folder picker.
-3. On request, it downloads one season through `downloadSeasons`, saves the ZIP as a normal download, and reports the file name, size and how many files the ZIP's directory lists.
-4. The report masks the pilot's name in flight links and export names before it is shown, so it can be pasted into an issue or PR.
+3. It asks the browser whether the page lets in a `<script>` from GitHub Pages, as checkpoint 3's loader needs. It adds one and listens for a CSP violation; a 404 still counts as allowed. Reading the headers isn't enough, because a bookmarklet often runs even where the page's CSP stops the scripts it adds. The script carries the SRI hash of an empty file, so whatever comes back never runs.
+4. On request, it downloads one season through `downloadSeasons`, saves the ZIP as a normal download, and reports the file name, size and how many files the ZIP's directory lists.
+5. The report masks the pilot's name before it is shown, so it can be pasted into an issue or PR. It masks the login read off the page's flight links, in any case, and also the shapes XContest uses (`detail:<login>/`, `igc.<login>.world`).
+6. It holds to the politeness rules:
+   - One run talks to XContest at a time: a second click on the bookmark while requests are running only shows an alert.
+   - After a refusal or a lapsed session, the download button stays off until the page is reloaded.
 
 ## Running it on XContest (the maintainer)
 
@@ -34,12 +38,15 @@ npm run build:spike && npm run serve:fixtures
 
 This serves the invented account from `test/fixtures.mjs` on `http://localhost:8787/world/en/my-flights/`: 2026 and 2025 have exports, 2024 is empty. Click the bookmark there, or add `/spike.js` as a script from DevTools. Download 2025, then 2024. The fixture ZIP is only a magic number, so "no ZIP directory found" is expected.
 
-The first smoke run, in Chrome on 2026-12-19, gave:
+The smoke runs in Chrome on 2026-12-19 gave:
 
 - all three seasons, 2026 shown;
 - `/util/igc-zip/season:2026` picked over the flight's own IGC link;
 - 2025 saved as `igc.<pilot>.world2025.zip`;
-- 2024 reported as having no export link.
+- 2024 reported as having no export link;
+- the script check: `allowed (the file is not there yet, as expected)`, and `blocked by CSP (script-src-elem)` once a `<meta>` CSP of `script-src 'self'` was added;
+- a 429 faked on the 2025 export stopped the run and left the button off;
+- a second click during the probe only raised the alert.
 
 ## What the gate needs answered
 
@@ -48,7 +55,7 @@ Record the answers here from the maintainer's run on the real page.
 | Question | Why it matters | Answer |
 |---|---|---|
 | Does the bookmark run on the logged-in page? | Checkpoint 3 is a bookmarklet | pending |
-| Any CSP header or `<meta>`, and does it allow a script from `simonsteiner.github.io`? | The loader adds one, pinned by SRI | pending |
+| What does the `script from GitHub Pages` line say, and is there a CSP header or `<meta>`? | The loader adds a script from Pages, pinned by SRI | pending |
 | Does the season list match the picker? | `seasonLinks` | pending |
 | Is the export link the season's ZIP, and not a flight's IGC? | `exportLink` | pending |
 | Does the download save under the server's name, and does the ZIP open with the season's flights? | `filename`, `isZip` | pending |
