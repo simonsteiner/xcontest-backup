@@ -8,6 +8,7 @@
  */
 
 import { getMyFlights, type Get } from './download.ts';
+import { metaCsp } from './html.ts';
 import { MY_FLIGHTS, exportLink, exportLinks, seasonLinks } from './xcontest.ts';
 import type { ExportLink, Season } from './xcontest.ts';
 
@@ -50,12 +51,4 @@ export async function probe(get: Get, from: string = MY_FLIGHTS): Promise<ProbeR
     exportLinks: exportLinks(page.html, page.url),
     exportLink: exportLink(page.html, page.url),
   };
-}
-
-function metaCsp(html: string): string | undefined {
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
-    if (!/http-equiv\s*=\s*["']?content-security-policy["'\s>]/i.test(tag)) continue;
-    return /content\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find(Boolean) ?? '';
-  }
-  return undefined;
 }
