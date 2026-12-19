@@ -1,0 +1,55 @@
+# Bookmarklet spike (checkpoint 2)
+
+A throwaway bookmarklet that puts the guesses in `src/core` in front of the real, logged-in my-flights page before the real panel is built. It is the gate in [plan.md](plan.md): if XContest blocks it, rethink before checkpoint 3.
+
+## What it does
+
+`src/bookmarklet/spike.ts`, bundled whole into a `javascript:` URL by `scripts/build-spike.mjs`, so nothing has to be hosted yet.
+
+1. It refuses to run anywhere but xcontest.org (and localhost, for the smoke run below).
+2. It calls `probe` (`src/core/probe.ts`): one same-origin request to my-flights. The panel shows:
+   - the seasons on the picker;
+   - the export link `downloadSeasons` would use, and every other candidate with its score;
+   - the response headers that would stop checkpoint 3's loader from adding a `<script>` (CSP, framing, cross-origin);
+   - a `<meta>` CSP if there is one;
+   - whether the browser has the folder picker.
+3. On request, it downloads one season through `downloadSeasons`, saves the ZIP as a normal download, and reports the file name, size and how many files the ZIP's directory lists.
+4. The report masks the pilot's name in flight links and export names before it is shown, so it can be pasted into an issue or PR.
+
+## Running it on XContest (the maintainer)
+
+```bash
+npm run build:spike  # writes dist/spike.html and dist/spike.js
+```
+
+Open `dist/spike.html` in the browser you use for XContest and follow its steps: drag the link to the bookmarks bar, open My flights logged in, click it, download one season with flights, open the ZIP, copy the report.
+
+If the click does nothing, the page blocks bookmarklets. Paste `dist/spike.js` into the DevTools console on xcontest.org instead, and note it: checkpoint 3 then needs another way in.
+
+## Smoke run without XContest
+
+```bash
+npm run build:spike && npm run serve:fixtures
+```
+
+This serves the invented account from `test/fixtures.mjs` on `http://localhost:8787/world/en/my-flights/`: 2026 and 2025 have exports, 2024 is empty. Click the bookmark there, or add `/spike.js` as a script from DevTools. Download 2025, then 2024. The fixture ZIP is only a magic number, so "no ZIP directory found" is expected.
+
+The first smoke run, in Chrome on 2026-12-19, gave:
+
+- all three seasons, 2026 shown;
+- `/util/igc-zip/season:2026` picked over the flight's own IGC link;
+- 2025 saved as `igc.<pilot>.world2025.zip`;
+- 2024 reported as having no export link.
+
+## What the gate needs answered
+
+Record the answers here from the maintainer's run on the real page.
+
+| Question | Why it matters | Answer |
+|---|---|---|
+| Does the bookmark run on the logged-in page? | Checkpoint 3 is a bookmarklet | pending |
+| Any CSP header or `<meta>`, and does it allow a script from `simonsteiner.github.io`? | The loader adds one, pinned by SRI | pending |
+| Does the season list match the picker? | `seasonLinks` | pending |
+| Is the export link the season's ZIP, and not a flight's IGC? | `exportLink` | pending |
+| Does the download save under the server's name, and does the ZIP open with the season's flights? | `filename`, `isZip` | pending |
+| Any refusal (401, 403, 429) or other surprise? | The politeness rules | pending |
