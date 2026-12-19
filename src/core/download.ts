@@ -10,9 +10,9 @@ import {
   MY_FLIGHTS,
   exportLink,
   filename,
-  isLoggedIn,
   isZip,
   seasonLinks,
+  wentToLogin,
   type Season,
 } from './xcontest.ts';
 
@@ -21,7 +21,7 @@ export type Get = (url: string) => Promise<Response>;
 /** Store one export under the given (already sanitized) file name. */
 export type Save = (name: string, bytes: Uint8Array) => Promise<void>;
 
-export type ErrorCode = 'not-logged-in' | 'blocked' | 'unknown-season';
+export type ErrorCode = 'not-logged-in' | 'blocked' | 'unavailable' | 'unknown-season';
 
 /** A reason to stop the whole run, as opposed to one season failing. */
 export class XContestError extends Error {
@@ -52,7 +52,10 @@ export type Progress =
 export interface DownloadOptions {
   get: Get;
   save: Save;
-  /** Waited between requests, never before the first. Defaults to 1 to 3 s at random. */
+  /**
+   * Waited before every request: listSeasons has always just made one.
+   * Defaults to 1 to 3 s at random.
+   */
   pause?: () => Promise<void>;
   onProgress?: (progress: Progress) => void;
 }
@@ -61,10 +64,18 @@ export interface DownloadOptions {
  * Every season the account has, from the year picker on my-flights.
  *
  * Throws XContestError('not-logged-in') when the session doesn't work, so
- * this doubles as the session check.
+ * this doubles as the session check, and 'unavailable' when my-flights
+ * answers with some other error.
  */
 export async function listSeasons(get: Get, from: string = MY_FLIGHTS): Promise<Season[]> {
   const page = await getPage(get, from);
+  if ('status' in page) {
+    throw new XContestError(
+      'unavailable',
+      `XContest answered HTTP ${page.status} for my-flights`,
+      page.status,
+    );
+  }
   const seasons = seasonLinks(page.html, page.url);
   if (seasons.length) return seasons;
   // No picker (a new account, or a redesign): the page itself is still a season.
@@ -94,18 +105,18 @@ export function pickSeasons(seasons: readonly Season[], which: Selection): Seaso
 /**
  * Download each season's export in turn and hand it to `save`.
  *
- * A season that fails (an odd status, a body that isn't a ZIP) is reported
- * and the run goes on. A refusal (401, 403, 429) throws and ends the run:
- * retrying a block is how an account gets flagged.
+ * A season that fails (an odd status on its page or its export, a body that
+ * isn't a ZIP) is reported and the run goes on. A refusal (401, 403, 429)
+ * throws and ends the run: retrying a block is how an account gets flagged.
+ * So does an error thrown by `get` or `save` (the network, a full disk);
+ * what the run saved so far stays saved, and `onProgress` has seen it.
  */
 export async function downloadSeasons(
   seasons: readonly Season[],
   { get, save, pause = politePause, onProgress }: DownloadOptions,
 ): Promise<SeasonResult[]> {
-  let first = true;
   const paced: Get = async (url) => {
-    if (!first) await pause();
-    first = false;
+    await pause();
     return get(url);
   };
 
@@ -121,6 +132,7 @@ export async function downloadSeasons(
 
 async function downloadSeason(season: Season, get: Get, save: Save): Promise<SeasonResult> {
   const page = await getPage(get, season.href);
+  if ('status' in page) return { season, status: 'failed', reason: `HTTP ${page.status}` };
   const link = exportLink(page.html, page.url);
   if (!link) return { season, status: 'empty' };
 
@@ -138,16 +150,17 @@ async function downloadSeason(season: Season, get: Get, save: Save): Promise<Sea
   return { season, status: 'saved', name, size: bytes.length };
 }
 
-async function getPage(get: Get, url: string): Promise<{ url: string; html: string }> {
+/** A my-flights page, or the status it failed with. Not being logged in throws. */
+async function getPage(
+  get: Get,
+  url: string,
+): Promise<{ url: string; html: string } | { status: number }> {
   const res = await get(url);
   stopIfRefused(res);
-  if (!isLoggedIn(res)) {
-    throw new XContestError(
-      'not-logged-in',
-      `not logged in to XContest (HTTP ${res.status})`,
-      res.status,
-    );
+  if (wentToLogin(res.url)) {
+    throw new XContestError('not-logged-in', 'XContest sent us to its login form', res.status);
   }
+  if (!res.ok) return { status: res.status };
   return { url: res.url || url, html: await res.text() };
 }
 

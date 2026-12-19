@@ -6,10 +6,10 @@ import {
   exportLink,
   exportLinks,
   filename,
-  isLoggedIn,
   isZip,
   sanitize,
   seasonLinks,
+  wentToLogin,
 } from '../src/core/xcontest.ts';
 import { PILOT, seasonPicker, zipBytes } from './fixtures.mjs';
 
@@ -71,11 +71,10 @@ test('seasonLinks: ignores options that are not seasons, and duplicates', () => 
   );
 });
 
-test('isLoggedIn: only my-flights itself, answered with 200', () => {
-  assert.equal(isLoggedIn({ status: 200, url: BASE }), true);
-  assert.equal(isLoggedIn({ status: 401, url: BASE }), false);
-  assert.equal(isLoggedIn({ status: 200, url: 'https://www.xcontest.org/world/en/login/' }), false);
-  assert.equal(isLoggedIn({ status: 200, url: 'https://www.xcontest.org/registration/' }), false);
+test('wentToLogin: the login and registration forms, not my-flights', () => {
+  assert.equal(wentToLogin(BASE), false);
+  assert.equal(wentToLogin('https://www.xcontest.org/world/en/login/'), true);
+  assert.equal(wentToLogin('https://www.xcontest.org/registration/'), true);
 });
 
 test('isZip: checks the local file header magic', () => {

@@ -105,13 +105,13 @@ export function exportLink(html: string, base: string): ExportLink | undefined {
 }
 
 /**
- * Whether a response is my-flights itself, as a logged-in pilot sees it.
+ * Whether a request for my-flights ended up on the login or registration form.
  *
- * my-flights answers 401 to strangers, and a lapsed session may instead be
- * redirected to the login or registration form.
+ * my-flights answers 401 to strangers; a lapsed session may instead be
+ * redirected to one of those forms, which answer 200.
  */
-export function isLoggedIn(res: { status: number; url: string }): boolean {
-  return res.status === 200 && !/\/(login|registration)\b/.test(res.url);
+export function wentToLogin(url: string): boolean {
+  return /\/(login|registration)\b/.test(url);
 }
 
 /** PK\x03\x04: cheap proof that we got an archive and not an error page. */

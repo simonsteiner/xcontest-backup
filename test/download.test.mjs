@@ -95,9 +95,9 @@ test('downloadSeasons: saves each export under the server name, pausing between 
     YEARS.map((y) => `igc.${PILOT}.world${y}.zip`),
   );
   assert.equal(results[0].size, 64);
-  // listSeasons, then a page and an export per season; a pause before each but the first.
+  // listSeasons, then a page and an export per season, each after a pause.
   assert.equal(calls.length, 1 + 2 * YEARS.length);
-  assert.equal(pauses, 2 * YEARS.length - 1);
+  assert.equal(pauses, 2 * YEARS.length);
   assert.deepEqual(events, ['start 2026', 'saved', 'start 2025', 'saved', 'start 2024', 'saved']);
 });
 
@@ -130,6 +130,31 @@ test('downloadSeasons: an export that is not a ZIP, or a server error, fails onl
     ],
   );
   assert.equal(files.size, 1);
+});
+
+test('listSeasons: any other error on my-flights is unavailable, not a lapsed session', async () => {
+  const url = `${ORIGIN}/world/en/my-flights/`;
+  await assert.rejects(seasonsOf({ [url]: (u) => respond(u, 'Down', { status: 503 }) }), {
+    code: 'unavailable',
+    status: 503,
+  });
+});
+
+test('downloadSeasons: an error on a season page fails only that season', async () => {
+  const routes = account(YEARS);
+  routes[`${ORIGIN}/2025/world/en/my-flights/`] = (u) => respond(u, 'Down', { status: 503 });
+  const { get } = fakeGet(routes);
+  const { save } = memory();
+
+  const results = await downloadSeasons(await listSeasons(get), { get, save, pause: noPause });
+  assert.deepEqual(
+    results.map((r) => [r.status, r.reason]),
+    [
+      ['saved', undefined],
+      ['failed', 'HTTP 503'],
+      ['saved', undefined],
+    ],
+  );
 });
 
 test('downloadSeasons: a 429 or 403 stops the run, with no further requests', async () => {
