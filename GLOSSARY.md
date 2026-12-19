@@ -6,5 +6,6 @@
 - **Export**: the ZIP of every IGC file in a season, linked from my-flights, typically `igc.<pilot>.world<year>.zip`. A season with no flights has no export.
 - **Session**: the cookies a logged-in browser holds for xcontest.org. The only credential the tool uses; never a password.
 - **Handover**: how the CLI gets a session from a browser the pilot logged in to: picked up from its own Chrome window, or pasted from a DevTools "Copy as cURL".
+- **Probe**: one request to my-flights that reports what the code would assume about it: the seasons, the export link and its rivals, and the headers that decide whether a script can be loaded into the page.
 - **Refusal**: a 401, 403 or 429 from XContest. It ends the run; it is never retried.
 - **Pilot**: the person whose flights these are. Say pilot, not user, in prose and UI copy.
