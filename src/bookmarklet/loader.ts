@@ -10,8 +10,10 @@ import { OFF_SITE, onXContest } from './host.ts';
 /** Set by the build (scripts/build.mjs): backup.js's URL and its SRI hash. */
 declare const __SCRIPT__: string;
 declare const __INTEGRITY__: string;
+/** True only in the fixture server's build: then localhost counts as XContest. */
+declare const __LOCAL__: boolean;
 
-if (!onXContest(location.hostname)) {
+if (!onXContest(location.hostname, __LOCAL__)) {
   alert(OFF_SITE);
 } else {
   const script = document.createElement('script');

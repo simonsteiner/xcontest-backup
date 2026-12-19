@@ -60,14 +60,20 @@ export function render(template, values) {
   });
 }
 
-/** Every file of the site for `version`, with the bookmark pointing at `base`. */
-export async function buildSite({ base = PAGES, version = pkg.version } = {}) {
-  const backup = `${await bundle('backup.ts', { __VERSION__: JSON.stringify(version) })}\n`;
+/**
+ * Every file of the site for `version`, with the bookmark pointing at `base`.
+ * `local` lets the bookmark and backup.js run on localhost, for the fixture
+ * server; a published build leaves it off.
+ */
+export async function buildSite({ base = PAGES, version = pkg.version, local = false } = {}) {
+  const __LOCAL__ = JSON.stringify(local);
+  const backup = `${await bundle('backup.ts', { __VERSION__: JSON.stringify(version), __LOCAL__ })}\n`;
   const hash = integrity(backup);
   const script = new URL(`v/${version}/backup.js`, base).href;
   const loader = await bundle('loader.ts', {
     __SCRIPT__: JSON.stringify(script),
     __INTEGRITY__: JSON.stringify(hash),
+    __LOCAL__,
   });
   const bookmark = bookmarklet(loader);
   const page = render(await readFile(root('site/index.html'), 'utf8'), {

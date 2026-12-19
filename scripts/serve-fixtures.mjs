@@ -19,7 +19,7 @@ const routes = account(['2026', '2025', '2024', '2023'], {
   empty: ['2024'],
   zip: (year) => zipOf(flights(year)),
 });
-const site = await buildSite({ base: `http://localhost:${PORT}/site/` });
+const site = await buildSite({ base: `http://localhost:${PORT}/site/`, local: true });
 
 createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', ORIGIN).pathname;

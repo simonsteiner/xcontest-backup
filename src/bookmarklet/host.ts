@@ -3,9 +3,13 @@
  * page is XContest's, and that no other click is already talking to it.
  */
 
-/** xcontest.org and its subdomains, and localhost for the fixture server (`npm run serve:fixtures`). */
-export function onXContest(hostname: string): boolean {
-  return /(^|\.)xcontest\.org$|^localhost$/.test(hostname);
+/**
+ * xcontest.org and its subdomains. `local` adds localhost, for the fixture
+ * server's build only (`npm run serve:fixtures`); a published build never
+ * runs anywhere but XContest.
+ */
+export function onXContest(hostname: string, local = false): boolean {
+  return /(^|\.)xcontest\.org$/.test(hostname) || (local && hostname === 'localhost');
 }
 
 export const OFF_SITE =

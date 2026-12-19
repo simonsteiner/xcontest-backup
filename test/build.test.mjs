@@ -48,6 +48,20 @@ test('bookmark: off xcontest.org it loads nothing and says where to go', () => {
   ]);
 });
 
+test("localhost: only the fixture server's build runs there", async () => {
+  assert.match(runOn('localhost', site.loader).alerts[0] ?? '', /open xcontest\.org/);
+  assert.match(runOn('localhost', backup).alerts[0] ?? '', /open xcontest\.org/);
+
+  const local = await buildSite({
+    version: '9.8.7',
+    base: 'http://localhost:8787/site/',
+    local: true,
+  });
+  const { alerts, added } = runOn('localhost', local.loader);
+  assert.deepEqual(alerts, []);
+  assert.equal(added[0].src, 'http://localhost:8787/site/v/9.8.7/backup.js');
+});
+
 test('backup.js: off xcontest.org, or while another click runs, it only alerts', () => {
   assert.match(runOn('evil.example', backup).alerts[0], /open xcontest\.org/);
   assert.match(
