@@ -11,7 +11,6 @@ node --test test/download.test.mjs  # one file
 npm run typecheck  # tsc, no emit; src/core and src/bookmarklet a second time without Node types
 npm run build  # _site/: the install page and v/<version>/backup.js (docs/release.md)
 npm run serve:fixtures  # a stand-in for XContest on http://localhost:8787, install page at /site/ (docs/bookmarklet.md)
-node scripts/login-spike.mjs  # checkpoint 4: log in in a browser window the tool started (docs/cli-login-spike.md)
 npm run lint  # oxlint and prettier --check
 npm run format  # prettier --write
 npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on staged .md

@@ -7,7 +7,7 @@ Pilots own their flight data. This tool gets it out of XContest for the pilot, i
 ## Goals
 
 - **One click in the browser** (bookmarklet): no install, no login handling, works wherever the pilot is already logged in to XContest.
-- **One command on the computer** (CLI): `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one season. The pilot logs in once in a Chrome window the tool opens; the tool picks up the session by itself.
+- **One command on the computer** (CLI): `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one season. The pilot logs in in their own browser and pastes a DevTools "Copy as cURL" once per session ([ADR 0004](adr/0004-the-cli-takes-a-pasted-session.md)).
 - **Optional personal data removal**, shared by both front ends.
 - One public repo, MIT licensed. The install page and bookmarklet ship on GitHub Pages; CLI binaries ship as GitHub Releases.
 
@@ -47,13 +47,12 @@ Core reads the season picker on my-flights (every season the account has, so no 
 ### CLI
 
 1. Load the saved session (cookie and User-Agent, mode 600 in the config dir) and try my-flights.
-2. If it is missing or expired: find Chrome, Edge, Brave or Chromium; start it with its own profile in the config dir and a debugging port (`--user-data-dir=... --remote-debugging-port=0 --no-first-run`), at the XContest login page.
-3. The pilot logs in as usual. The tool does not attach to the page meanwhile; it only polls the local `/json/list` endpoint for the tab's URL.
-4. Once the tab is on my-flights and logged in, the tool asks the browser for its cookies (`Storage.getCookies` over the browser's debug WebSocket), keeps the xcontest.org ones and the browser's User-Agent, closes the window and saves the session.
-5. Download with plain `fetch`, as the original script does.
-6. Fallback: `xcontest-backup session --paste` keeps the DevTools "Copy as cURL" handover, for when no Chromium browser is installed or step 3 turns out not to work.
+2. If it is missing or expired, ask for a paste: the pilot logs in to XContest in their own browser, opens DevTools, copies any request to xcontest.org "as cURL" and pastes it. `parsePaste` (`src/cli/paste.ts`) keeps the cookie and the User-Agent; the tool checks them against my-flights and saves them.
+3. Download with plain `fetch`, as the original script does.
 
-Commands: `xcontest-backup [--year YYYY ...] [--out DIR] [--clean]`, `xcontest-backup session [--paste]`, `xcontest-backup probe`, `xcontest-backup logout` (deletes the saved session and the browser profile, which also holds a logged-in session).
+A browser window of the CLI's own, with the cookies read over its debugging port, was the first plan; Turnstile refused that window in checkpoint 4 ([cli-login-spike.md](cli-login-spike.md)).
+
+Commands: `xcontest-backup [--year YYYY ...] [--out DIR] [--clean]`, `xcontest-backup session` (paste a new session), `xcontest-backup probe`, `xcontest-backup logout` (deletes the saved session).
 
 Packaging: Node single executable applications, built on a three-OS matrix and attached to the release. Unsigned binaries trigger Windows SmartScreen and macOS Gatekeeper; the README shows how to get past each. Signing is a later decision.
 
@@ -99,15 +98,15 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 
 - `fflate` (MIT): read and write ZIPs in the browser and in Node.
 - `esbuild`: bundle the bookmarklet.
-- Nothing else at runtime. The CLI uses Node's built-in `fetch` and `WebSocket`.
+- Nothing else at runtime. The CLI uses Node's built-in `fetch`.
 
 ## Layout
 
 ```text
 src/core/        html.ts, xcontest.ts, download.ts, probe.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
 src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts, version.ts (browser only, same rule)
-scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest), login-spike.mjs (checkpoint 4)
-src/cli/         paste.ts, chrome.ts; later main.ts, session.ts
+scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest)
+src/cli/         paste.ts; later main.ts, session.ts
 site/            index.html (install page, how it works, privacy)
 test/            *.test.mjs, with HTML fixtures of my-flights and small IGC samples
 docs/            plan.md, adr/
@@ -124,9 +123,9 @@ Each one ends with a pushed PR, a short summary, and a stop until told to contin
 
 1. **Skeleton and core** (done). Repo, tooling, core ported from the reference script with its tests, `downloadSeasons` against fixtures. No network.
 2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Passed on 2026-12-19; the answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
-3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)) and released as v0.1.0 on 2026-12-20; the maintainer's run on XContest is next.
-4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only. The spike is built and smoke-run against the fixtures ([cli-login-spike.md](cli-login-spike.md)); the maintainer's run is next.
-5. **CLI and binaries.** Commands above, release matrix, README install steps per OS.
+3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)), released as v0.1.0 and run by the maintainer on XContest on 2026-12-20: all 8 seasons listed, the 7 with flights saved.
+4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only. Failed on 2026-12-20: Turnstile answered "Verification failed" in Chrome on Linux, so the CLI takes a pasted session ([cli-login-spike.md](cli-login-spike.md), [ADR 0004](adr/0004-the-cli-takes-a-pasted-session.md)).
+5. **CLI and binaries.** Commands above with the paste handover, release matrix, README install and "Copy as cURL" steps per OS and browser.
 6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above.
 
 ## Open questions
