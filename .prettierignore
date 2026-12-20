@@ -4,3 +4,4 @@ _site/
 package-lock.json
 # rumdl owns Markdown (.rumdl.toml)
 *.md
+_build/

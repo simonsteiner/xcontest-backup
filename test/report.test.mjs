@@ -2,13 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { probe } from '../src/core/probe.ts';
-import {
-  formatProbe,
-  formatResult,
-  pilotNames,
-  redact,
-  rowStatus,
-} from '../src/bookmarklet/report.ts';
+import { formatProbe, formatResult, pilotNames, redact } from '../src/core/report.ts';
+import { rowStatus } from '../src/bookmarklet/report.ts';
 import { ORIGIN, PILOT, account, fakeGet } from './fixtures.mjs';
 
 test('redact: masks the pilot in flight links and export names', () => {

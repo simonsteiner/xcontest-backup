@@ -33,6 +33,19 @@ export function parsePaste(input: string): { cookie?: string; userAgent?: string
 }
 
 /**
+ * The addresses a cURL copy names, each a shell word of its own: the
+ * request's, and any `--referer`, but not one inside a header. Undefined when
+ * the paste isn't a cURL command.
+ */
+export function pastedUrls(input: string): string[] | undefined {
+  const text = /\^"/.test(input) ? uncaret(input) : input;
+  if (!/^\s*curl(?:\.exe)?\s/i.test(text)) return undefined;
+  return [...text.matchAll(new RegExp(String.raw`(?:^|\s)${WORD}`, 'g'))]
+    .map((m) => unquote(m[1] ?? ''))
+    .filter((word) => /^https?:\/\//i.test(word));
+}
+
+/**
  * One shell word: $'…' (ANSI-C, what Chrome's bash copy uses for a value with
  * a quote or a control character), '…', "…" with "" for a literal quote (how
  * Chrome's cmd.exe copy reads once its carets are gone), or a bare word.

@@ -21,8 +21,10 @@ import {
 import { probe } from '../core/probe.ts';
 import { isCurrentSeason, zipEntries, type Season } from '../core/xcontest.ts';
 import { BUSY, REFUSED } from './host.ts';
+import { fit } from './fit.ts';
 import { STYLE } from './panel-style.ts';
-import { formatProbe, formatResult, pilotNames, redact, rowStatus } from './report.ts';
+import { formatProbe, formatResult, pilotNames, redact } from '../core/report.ts';
+import { rowStatus } from './report.ts';
 import {
   canPickFolder,
   filesIn,
@@ -76,6 +78,10 @@ export function openPanel(version: string, options: PanelOptions): void {
   host.id = ID;
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${STYLE}</style>${TEMPLATE}`;
+  // Custom properties pass into the shadow root; :host's `all: initial` leaves them be.
+  for (const [name, value] of Object.entries(fit(window.visualViewport) ?? {})) {
+    host.style.setProperty(name, value);
+  }
   document.body.append(host);
   void panel(root, host, version, options.pause);
   void offerUpdate(root, version, options.site);
@@ -191,7 +197,7 @@ async function panel(
       : `${rows.length} seasons on your account. Untick any you don't want.`,
   );
   hint.textContent = folderPicker
-    ? 'Your browser asks for a folder once. Seasons already in it are skipped, so running it again picks up where it stopped; the current season is always fetched fresh. One request at a time, with a short pause between them.'
+    ? 'Your browser asks once for a folder and for permission to save in it. Seasons already in it are skipped, so running it again picks up where it stopped; the current season is always fetched fresh. One request at a time, with a short pause between them.'
     : 'Each season saves as a normal download, and your browser may ask once to allow several. One request at a time, with a short pause between them.';
   list.hidden = hint.hidden = copy.hidden = false;
   $('.actions').hidden = false;

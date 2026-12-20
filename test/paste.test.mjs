@@ -24,6 +24,19 @@ test('parsePaste: older Chrome puts cookies in a -H header', () => {
   assert.deepEqual(parsePaste(paste), { cookie: 'PHPSESSID=abc123', userAgent: UA });
 });
 
+test('parsePaste: Firefox "Copy as cURL (POSIX)" and Safari put both in -H headers', () => {
+  const firefox = `curl '${URL}' --compressed -H 'User-Agent: ${UA}' -H 'Accept: text/html' -H 'Cookie: PHPSESSID=abc123; xcontest_login=deadbeef' -H 'Sec-Fetch-Mode: navigate'`;
+  assert.deepEqual(parsePaste(firefox), {
+    cookie: 'PHPSESSID=abc123; xcontest_login=deadbeef',
+    userAgent: UA,
+  });
+  const safari = `curl '${URL}' \\
+-X 'GET' \\
+-H 'Cookie: PHPSESSID=abc123' \\
+-H 'User-Agent: ${UA}'`;
+  assert.deepEqual(parsePaste(safari), { cookie: 'PHPSESSID=abc123', userAgent: UA });
+});
+
 // The quoting Chrome DevTools applies in "Copy as cURL", after escapeStringWin
 // and escapeStringPosix in devtools-frontend's NetworkLogView.ts.
 function cmdQuote(str) {

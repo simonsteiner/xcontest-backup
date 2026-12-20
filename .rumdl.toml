@@ -11,4 +11,5 @@ exclude = [
     "node_modules/**",
     "dist/**",
     "_site/**",
+    "_build/**",
 ]

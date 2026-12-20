@@ -8,8 +8,11 @@ export const STYLE = `
 .panel {
   --ink: #17201c; --muted: #4f5d56; --ground: #f3f6f3; --line: #d2dbd5;
   --accent: #1d6a4f; --accent-hover: #175a42; --on-accent: #f2f7f4; --error: #9b3123;
-  position: fixed; top: 12px; right: 12px; z-index: 2147483647;
-  box-sizing: border-box; width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+  /* fit.ts sets the --fit-* values on a phone showing a page zoomed out. */
+  position: fixed; z-index: 2147483647; zoom: var(--fit-zoom, 1);
+  top: var(--fit-top, 12px); right: var(--fit-right, 12px); left: var(--fit-left, auto);
+  box-sizing: border-box; width: var(--fit-width, min(400px, calc(100vw - 24px)));
+  max-height: var(--fit-max-height, calc(100vh - 24px));
   overflow: auto; overscroll-behavior: contain; padding: 16px 18px 12px;
   background: var(--ground); color: var(--ink); border-radius: 14px;
   box-shadow: 0 12px 32px rgb(16 32 24 / 0.22), 0 2px 6px rgb(16 32 24 / 0.12);

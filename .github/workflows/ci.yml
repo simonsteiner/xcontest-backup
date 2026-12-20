@@ -29,3 +29,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx rumdl check .
+
+  # The CLI on Linux, macOS and Windows; each run's artifacts hold the executables.
+  cli:
+    permissions:
+      contents: read
+    uses: $/.github/workflows/cli.yml

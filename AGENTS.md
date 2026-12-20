@@ -11,6 +11,8 @@ node --test test/download.test.mjs  # one file
 npm run typecheck  # tsc, no emit; src/core and src/bookmarklet a second time without Node types
 npm run build  # _site/: the install page and v/<version>/backup.js (docs/release.md)
 npm run serve:fixtures  # a stand-in for XContest on http://localhost:8787, install page at /site/ (docs/bookmarklet.md)
+npm run cli -- --help  # the CLI from source; XCONTEST_BACKUP_FIXTURES=http://localhost:8787 points it at the fixtures (docs/cli.md)
+npm run build:cli  # _build/cli/: the CLI as one executable for this OS (docs/cli.md)
 npm run lint  # oxlint and prettier --check
 npm run format  # prettier --write
 npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on staged .md
@@ -24,7 +26,7 @@ npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on stage
 - **Every guess about XContest's markup lives in `src/core/xcontest.ts`** as a pure function over HTML, with a test.
 - **Say pilot, not user**, in prose and UI copy.
 - **A published `backup.js` never changes.** Bookmarks pin it by hash; a change ships as a new version in `package.json` and a new tag ([docs/release.md](docs/release.md)).
-- **Write build output to `_site/`, never clean `dist/`.** `dist/` may hold a maintainer's real export.
+- **Write build output to `_site/` (the site) or `_build/` (the CLI), never clean `dist/`.** `dist/` may hold a maintainer's real export.
 
 ## Hard constraints
 

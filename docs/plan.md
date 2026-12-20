@@ -42,7 +42,7 @@ Core reads the season picker on my-flights (every season the account has, so no 
 - A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
 - Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
 - Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)); a new release means re-dragging the bookmark. The panel says when a newer version is out, from one cookieless request for `latest.json` on the install site ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)); otherwise the script talks only to xcontest.org.
-- Phones: bookmarklets work but are fiddly to install. Document it; a browser extension with the same panel is the fallback if it matters.
+- Phones: bookmarklets work but are fiddly to install, and Chrome on Android only runs one picked from the address bar's suggestions, not from the bookmarks list (found on 2026-12-20; the install page says so). XContest has no mobile layout, so a phone shows the page zoomed out; the panel undoes that zoom (`src/bookmarklet/fit.ts`). A browser extension with the same panel is the fallback if it matters.
 
 ### CLI
 
@@ -54,7 +54,7 @@ A browser window of the CLI's own, with the cookies read over its debugging port
 
 Commands: `xcontest-backup [--year YYYY ...] [--out DIR] [--clean]`, `xcontest-backup session` (paste a new session), `xcontest-backup probe`, `xcontest-backup logout` (deletes the saved session).
 
-Packaging: Node single executable applications, built on a three-OS matrix and attached to the release. Unsigned binaries trigger Windows SmartScreen and macOS Gatekeeper; the README shows how to get past each. Signing is a later decision.
+Packaging: Node 24 single executable applications (a CommonJS bundle injected with postject), built on a three-OS matrix (Linux x64, macOS arm64, Windows x64) and attached to the release. Unsigned binaries trigger Windows SmartScreen and macOS Gatekeeper; the README shows how to get past each. Signing is a later decision.
 
 ### Removing personal data
 
@@ -103,10 +103,10 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 ## Layout
 
 ```text
-src/core/        html.ts, xcontest.ts, download.ts, probe.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
+src/core/        html.ts, xcontest.ts, download.ts, probe.ts, report.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
 src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts, version.ts (browser only, same rule)
-scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest)
-src/cli/         paste.ts; later main.ts, session.ts
+scripts/         build.mjs (the site into _site/), build-cli.mjs (the executables into _build/), serve-fixtures.mjs (a local stand-in for XContest)
+src/cli/         paste.ts, session.ts, folder.ts, args.ts, main.ts, bin.ts
 site/            index.html (install page, how it works, privacy)
 test/            *.test.mjs, with HTML fixtures of my-flights and small IGC samples
 docs/            plan.md, adr/
@@ -125,7 +125,7 @@ Each one ends with a pushed PR, a short summary, and a stop until told to contin
 2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Passed on 2026-12-19; the answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
 3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)), released as v0.1.0 and run by the maintainer on XContest on 2026-12-20: all 8 seasons listed, the 7 with flights saved.
 4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only. Failed on 2026-12-20: Turnstile answered "Verification failed" in Chrome on Linux, so the CLI takes a pasted session ([cli-login-spike.md](cli-login-spike.md), [ADR 0004](adr/0004-the-cli-takes-a-pasted-session.md)).
-5. **CLI and binaries.** Commands above with the paste handover, release matrix, README install and "Copy as cURL" steps per OS and browser.
+5. **CLI and binaries.** Commands above with the paste handover, release matrix, README install and "Copy as cURL" steps per OS and browser. Built and smoke-run against the fixtures on 2026-12-20 ([cli.md](cli.md)); the maintainer's run on XContest and on macOS and Windows is next, then v0.2.0.
 6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above.
 
 ## Open questions
