@@ -44,8 +44,6 @@ createServer(async (req, res) => {
     return res.writeHead(Number(failStatus)).end('refused (FAIL is set)');
   }
   const headers = Object.fromEntries(answer.headers);
-  // An invented session cookie, so the login spike has one to list (docs/cli-login-spike.md).
-  headers['set-cookie'] = 'fixture_session=not-a-real-session; Path=/; HttpOnly; SameSite=Lax';
   if (!headers['content-disposition']) headers['content-type'] = 'text/html; charset=utf-8';
   res.writeHead(answer.status, headers).end(Buffer.from(await answer.arrayBuffer()));
 }).listen(PORT, '127.0.0.1', () => {
