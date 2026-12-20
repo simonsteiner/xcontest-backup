@@ -22,7 +22,8 @@ import { probe } from '../core/probe.ts';
 import { isCurrentSeason, zipEntries, type Season } from '../core/xcontest.ts';
 import { BUSY, REFUSED } from './host.ts';
 import { STYLE } from './panel-style.ts';
-import { formatProbe, formatResult, pilotNames, redact, rowStatus } from './report.ts';
+import { formatProbe, formatResult, pilotNames, redact } from '../core/report.ts';
+import { rowStatus } from './report.ts';
 import {
   canPickFolder,
   filesIn,
