@@ -193,6 +193,17 @@ export function exportName(name: string): ExportName | undefined {
 }
 
 /**
+ * When a flight in an export was flown, read off its entry's name:
+ * XContest names them `<login>.<YYYY-MM-DD>.<HH-MM-SS>.igc` (seen in a real
+ * export on 2026-12-20). Undefined for a name without both, so a cleaned
+ * flight is then named by its content alone.
+ */
+export function flightTime(entry: string): { date: string; time: string } | undefined {
+  const when = /(\d{4}-\d{2}-\d{2})[._ ](\d{2}-\d{2}-\d{2})/.exec(entry);
+  return when?.[1] && when[2] ? { date: when[1], time: when[2] } : undefined;
+}
+
+/**
  * Whether this is the current season: its my-flights has no year in its path
  * (/world/en/my-flights/, where older ones are /2025/world/en/my-flights/).
  * Not `selected`, which is only the season the fetched page happened to show.

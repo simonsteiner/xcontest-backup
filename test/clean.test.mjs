@@ -99,6 +99,13 @@ test('cleanExport: yields without timers, which a hidden browser tab slows down'
   }
 });
 
+test('cleanExport: a flight whose name has no date and time is named by its content', async () => {
+  const zip = zipSync({ 'track.igc': new TextEncoder().encode(`HFPLTPILOTINCHARGE:${PILOT}\r\n`) });
+  const names = flightsIn(unzipSync((await cleanExport(zip, OPTIONS)).bytes));
+  assert.equal(names.length, 1);
+  assert.match(names[0], /^[0-9a-f]{12}\.igc$/);
+});
+
 test('cleanExport: only IGC files go in, and the manifest', async () => {
   const zip = zipSync({
     [`${PILOT}.2026-07-01.12-30-00.igc`]: new TextEncoder().encode(

@@ -9,6 +9,7 @@
 import { unzipSync, Zip, ZipDeflate } from 'fflate';
 
 import { KEPT, REMOVED, cleanIgc } from './igc.ts';
+import { flightTime } from './xcontest.ts';
 
 export interface CleanOptions {
   /**
@@ -161,12 +162,12 @@ function nextTurn(): Promise<void> {
 
 /**
  * `2026-05-01.12-30-00.<12 hex>.igc`: the date and time XContest's name
- * carries, when it has them, then the start of the cleaned file's SHA-256.
- * XContest's own name begins with the pilot's login.
+ * carries (flightTime), when it has them, then the start of the cleaned
+ * file's SHA-256. XContest's own name begins with the pilot's login.
  */
 async function flightName(path: string, cleaned: Uint8Array<ArrayBuffer>): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', cleaned));
   const hash = Array.from(digest.subarray(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
-  const when = /(\d{4}-\d{2}-\d{2})[._ ](\d{2}-\d{2}-\d{2})/.exec(path);
-  return when ? `${when[1]}.${when[2]}.${hash}.igc` : `${hash}.igc`;
+  const when = flightTime(path);
+  return when ? `${when.date}.${when.time}.${hash}.igc` : `${hash}.igc`;
 }

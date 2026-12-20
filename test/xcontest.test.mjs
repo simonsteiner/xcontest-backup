@@ -7,6 +7,7 @@ import {
   exportLinks,
   exportName,
   filename,
+  flightTime,
   isCurrentSeason,
   seasonClosed,
   isZip,
@@ -144,6 +145,15 @@ test('exportLink: a flight detail link is never the season export', () => {
   assert.equal(exportLink(detail, BASE), undefined);
   const both = `${detail}<a href="${exportPath('2026')}">IGC</a>`;
   assert.equal(exportLink(both, BASE)?.href, `https://www.xcontest.org${exportPath('2026')}`);
+});
+
+test('flightTime: the date and time in the name of an export entry, or nothing', () => {
+  assert.deepEqual(flightTime(`${PILOT}.2026-05-01.12-30-00.igc`), {
+    date: '2026-05-01',
+    time: '12-30-00',
+  });
+  assert.equal(flightTime(`${PILOT}.2026-05-01.igc`), undefined);
+  assert.equal(flightTime('track.igc'), undefined);
 });
 
 test('exportName: season and pilot of a saved export, by the names we and XContest give', () => {
