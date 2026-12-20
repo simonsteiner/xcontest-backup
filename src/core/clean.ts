@@ -142,9 +142,21 @@ function fixedDate(): Date {
   return new Date(1980, 0, 1, 12);
 }
 
-/** Let the page paint and take clicks; a timer, as both the browser and Node have one. */
+/**
+ * Let the page paint and take clicks. A message, not a timer: a browser
+ * slows a chain of timers in a hidden tab to one a second or one a minute,
+ * which would stretch a few seconds of cleaning into minutes or hours.
+ * Both the browser and Node have MessageChannel.
+ */
 function nextTurn(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(undefined);
+  });
 }
 
 /**

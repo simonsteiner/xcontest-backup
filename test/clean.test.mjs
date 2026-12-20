@@ -87,6 +87,18 @@ test('cleanExport: the same archive in every time zone, dated 1980-01-01 12:00',
   assert.equal(view.getUint16(12, true), (1 << 5) | 1);
 });
 
+test('cleanExport: yields without timers, which a hidden browser tab slows down', async () => {
+  const timer = globalThis.setTimeout;
+  globalThis.setTimeout = () => {
+    throw new Error('a timer');
+  };
+  try {
+    assert.equal((await cleanExport(exportZip(), OPTIONS)).flights, 2);
+  } finally {
+    globalThis.setTimeout = timer;
+  }
+});
+
 test('cleanExport: only IGC files go in, and the manifest', async () => {
   const zip = zipSync({
     [`${PILOT}.2026-07-01.12-30-00.igc`]: new TextEncoder().encode(
