@@ -203,13 +203,15 @@ export function isCurrentSeason(season: Season): boolean {
 }
 
 /**
- * When a season's export stops changing, in ms since the epoch: a guess, as
- * the page doesn't say. A World XContest season ends with its calendar year
- * at the latest; a month on top lets late flights in. An export saved before
- * then may be missing flights, so it doesn't count as done.
+ * When a season's export stops changing, in ms since the epoch. World
+ * XContest season 2026 ran from 1 October 2025 to 30 September 2026, and a
+ * flight may be claimed up to 14 days after it was flown (rules 2.2 and 3.1,
+ * https://www.xcontest.org/world/en/rules/, read 2026-12-20). So the last
+ * flights of a season arrive by 14 October; 1 November leaves room. An export
+ * saved before then may be missing flights, so it doesn't count as done.
  */
 export function seasonClosed(year: string): number {
-  return Date.UTC(Number(year) + 1, 1, 1);
+  return Date.UTC(Number(year), 10, 1);
 }
 
 /** The name comes from a remote server, so it does not get to pick the path. */

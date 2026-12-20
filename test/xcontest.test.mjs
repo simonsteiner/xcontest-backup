@@ -164,6 +164,6 @@ test('isCurrentSeason: no year in the path, whatever the page showed', () => {
   assert.equal(isCurrentSeason(past), false);
 });
 
-test("seasonClosed: a month after the season's calendar year", () => {
-  assert.equal(new Date(seasonClosed('2025')).toISOString(), '2026-02-01T00:00:00.000Z');
+test('seasonClosed: after the season ends on 30 September and its 14 days of claims', () => {
+  assert.equal(new Date(seasonClosed('2025')).toISOString(), '2025-11-01T00:00:00.000Z');
 });
