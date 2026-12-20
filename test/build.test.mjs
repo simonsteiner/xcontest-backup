@@ -98,3 +98,14 @@ test('render: a placeholder without a value fails the build', () => {
   assert.equal(render('<a href="{{A}}">', { A: 'x"y' }), '<a href="x&#34;y">');
   assert.throws(() => render('{{MISSING}}', {}), /no value for \{\{MISSING\}\}/);
 });
+
+test('CLI bundle: one CommonJS file with the version in it, named per OS', async () => {
+  const { binaryName, bundleCli } = await import('../scripts/build-cli.mjs');
+  const code = await bundleCli('9.8.7');
+  assert.doesNotMatch(code, /^\s*(import|export)\s/m, 'CommonJS, as Node 24 SEA needs');
+  assert.doesNotMatch(code, /__VERSION__/);
+  assert.match(code, /"9\.8\.7"/);
+  assert.equal(binaryName('linux', 'x64'), 'xcontest-backup-linux-x64');
+  assert.equal(binaryName('darwin', 'arm64'), 'xcontest-backup-macos-arm64');
+  assert.equal(binaryName('win32', 'x64'), 'xcontest-backup-windows-x64.exe');
+});

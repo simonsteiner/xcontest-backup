@@ -16,6 +16,8 @@
     "typecheck": "tsc && tsc -p tsconfig.browser.json",
     "prepare": "lefthook install",
     "build": "node scripts/build.mjs",
+    "build:cli": "node scripts/build-cli.mjs",
+    "cli": "node src/cli/bin.ts",
     "serve:fixtures": "node scripts/serve-fixtures.mjs"
   },
   "devDependencies": {
@@ -25,6 +27,7 @@
     "happy-dom": "^21.0.4",
     "lefthook": "^2.3.3",
     "oxlint": "^1.98.0",
+    "postject": "1.0.0-alpha.6",
     "prettier": "^3.10.3",
     "rumdl": "^0.4.1",
     "typescript": "^7.1.2"

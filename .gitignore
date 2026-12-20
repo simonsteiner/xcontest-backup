@@ -16,3 +16,6 @@ dist/
 
 # The built Pages site (npm run build)
 /_site/
+
+# The CLI executables (npm run build:cli)
+/_build/
