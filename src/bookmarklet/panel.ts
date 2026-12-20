@@ -21,6 +21,7 @@ import {
 import { probe } from '../core/probe.ts';
 import { isCurrentSeason, zipEntries, type Season } from '../core/xcontest.ts';
 import { BUSY, REFUSED } from './host.ts';
+import { fit } from './fit.ts';
 import { STYLE } from './panel-style.ts';
 import { formatProbe, formatResult, pilotNames, redact } from '../core/report.ts';
 import { rowStatus } from './report.ts';
@@ -77,6 +78,10 @@ export function openPanel(version: string, options: PanelOptions): void {
   host.id = ID;
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${STYLE}</style>${TEMPLATE}`;
+  // Custom properties pass into the shadow root; :host's `all: initial` leaves them be.
+  for (const [name, value] of Object.entries(fit(window.visualViewport) ?? {})) {
+    host.style.setProperty(name, value);
+  }
   document.body.append(host);
   void panel(root, host, version, options.pause);
   void offerUpdate(root, version, options.site);
