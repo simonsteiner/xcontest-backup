@@ -31,7 +31,7 @@
 3. postject injects the blob into a copy of the running `node`. On macOS the copy is unsigned first and ad-hoc signed after, which Apple silicon requires to run it at all.
 4. It runs the result with `--version`, and writes `<file>.sha256`.
 
-`.github/workflows/cli.yml` does that on ubuntu, macos (arm64) and windows runners. `ci.yml` calls it on every PR, so the artifacts of a PR's run (`cli-<runner>`) hold executables to try before a release. `release.yml` attaches them to the tag's release ([release.md](release.md)). Each is about 120 MB, since it is a whole Node.js. They are unsigned: SmartScreen and Gatekeeper warn once, and the README says how to get past each. Intel Macs aren't built: Node tests single executables on arm64 macOS only.
+`.github/workflows/cli.yml` does that on ubuntu, macos (arm64) and windows runners. `ci.yml` calls it on every PR, so the artifacts of a PR's run (`cli-<runner>`) hold executables to try before a release. `release.yml` attaches them to the tag's release ([release.md](release.md)). Each is about 120 MB, since it is a whole Node.js. They are unsigned: SmartScreen and Gatekeeper warn once, and the README says how to get past each. On Windows postject warns "The signature seems corrupted!": injecting breaks node.exe's own signature, as Node's docs expect, and the file runs unsigned. The first CI run (2026-12-20) built all three, and each answered `--version` on its own runner. Intel Macs aren't built: Node tests single executables on arm64 macOS only.
 
 ## Smoke run without XContest
 
