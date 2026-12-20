@@ -99,7 +99,7 @@ export async function run(io: Io): Promise<number> {
         return await download(io, dir, args.years, resolve(io.cwd, args.out ?? '.'));
     }
   } catch (err) {
-    return fail(io, err);
+    return fail(io, err, args.command === 'download');
   }
 }
 
@@ -135,8 +135,9 @@ async function download(io: Io, dir: string, years: string[], out: string): Prom
 
 /**
  * XContest's my-flights, or with XCONTEST_BACKUP_FIXTURES=http://localhost:8787
- * the fixture server's (npm run serve:fixtures). Only localhost: the session
- * cookie never goes anywhere but XContest and the pilot's own machine.
+ * the fixture server's (npm run serve:fixtures). Only localhost, so with
+ * getWith the session cookie never goes anywhere but XContest and the
+ * pilot's own machine.
  */
 export function myFlights(env: Record<string, string | undefined>): string {
   const fixtures = env.XCONTEST_BACKUP_FIXTURES;
@@ -170,13 +171,23 @@ async function askForSession(io: Io): Promise<Session> {
   return session;
 }
 
-/** A GET with the session's cookie and User-Agent, cancelled by Ctrl-C. */
+/**
+ * A GET with the session's cookie and User-Agent, cancelled by Ctrl-C. Only
+ * to my-flights' own origin, as the bookmarklet's same-origin fetch: core
+ * takes the season and export links from the page, and the cookie must not
+ * follow one anywhere else.
+ */
 function getWith(session: Session, io: Io): Get {
+  const origin = new URL(myFlights(io.env)).origin;
   const headers = {
     cookie: session.cookie,
     'user-agent': session.userAgent ?? `xcontest-backup/${io.version}`,
   };
-  return (url) => io.fetch(url, { headers, signal: io.signal });
+  return async (url) => {
+    const to = new URL(url);
+    if (to.origin !== origin) throw new Error(`the session is not sent to ${to.host}`);
+    return io.fetch(url, { headers, signal: io.signal });
+  };
 }
 
 function line(result: SeasonResult, files: Map<string, number | undefined>): string {
@@ -209,10 +220,11 @@ function summary(results: readonly SeasonResult[]): string {
 }
 
 /** The message for a run that ended early, and its exit code. */
-function fail(io: Io, err: unknown): number {
+function fail(io: Io, err: unknown, downloading: boolean): number {
+  const again = downloading ? ' Run it again to fetch the rest.' : '';
   // Ctrl-C also cancels the request in flight, which then fails like a dropped connection.
   if (io.signal?.aborted) {
-    io.err('Stopped. Run it again to fetch the rest.');
+    io.err(`Stopped.${again}`);
     return 130;
   }
   if (err instanceof XContestError) {
@@ -228,12 +240,17 @@ function fail(io: Io, err: unknown): number {
       default:
         io.err(
           isRefusal(err)
-            ? `${message(err)}. Nothing more was sent; try again later.`
-            : `Stopped: ${message(err)}. Run it again to fetch the rest.`,
+            ? `${sentence(err)} Nothing more was sent; try again later.`
+            : `Stopped: ${sentence(err)}${again}`,
         );
         return 1;
     }
   }
   io.err(`xcontest-backup: ${message(err)}`);
   return 1;
+}
+
+/** The error's message with one full stop at the end, whatever it came with. */
+function sentence(err: unknown): string {
+  return `${message(err).replace(/\.+$/, '')}.`;
 }

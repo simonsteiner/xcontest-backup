@@ -16,7 +16,15 @@ import {
   saveSession,
   sessionFromPaste,
 } from '../src/cli/session.ts';
-import { ORIGIN, PILOT, account, exportPath, respond } from './fixtures.mjs';
+import {
+  ORIGIN,
+  PILOT,
+  account,
+  exportPath,
+  myFlightsPage,
+  respond,
+  seasonPath,
+} from './fixtures.mjs';
 
 const YEARS = ['2026', '2025', '2024'];
 const COOKIE = 'xc_session=fixture-session-id';
@@ -77,6 +85,17 @@ test('download: every season into the folder, with the cookie and the browser Us
   assert.match(stdout, /^Done: 3 saved\.$/m);
   assert.ok(asked.every((a) => a.headers['user-agent'] === UA));
   assert.equal(asked.length, 1 + 3 * 2, 'my-flights, then a page and an export a season');
+});
+
+test('download: the session goes to XContest only, whatever link the page has', async () => {
+  const routes = account(YEARS);
+  const exportHref = `https://other.example${exportPath('2025')}`;
+  routes[ORIGIN + seasonPath('2025', '2026')] = (url) =>
+    respond(url, myFlightsPage({ years: YEARS, shown: '2025', exportHref }));
+  const { code, stderr, asked } = await cli([], { routes });
+  assert.equal(code, 1);
+  assert.match(stderr, /the session is not sent to other\.example/);
+  assert.ok(asked.every((a) => a.url.startsWith(ORIGIN)));
 });
 
 test('download: a second run skips past seasons already there and fetches the current one', async () => {
