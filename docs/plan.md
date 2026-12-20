@@ -39,7 +39,7 @@ Core reads the season picker on my-flights (every season the account has, so no 
 - The install page has a "Backup for XContest" link the pilot drags to the bookmarks bar once.
 - The bookmark is a short loader: it adds a `<script>` from `https://simonsteiner.github.io/xcontest-backup/v/<version>/backup.js` with an `integrity="sha384-..."` hash. XContest's my-flights sent no Content-Security-Policy header to a logged-out request (checked 2026-12-19), and checkpoint 2 confirmed the logged-in page has none either.
 - The script runs inside the pilot's logged-in session, so fetches to xcontest.org carry the session cookie automatically. No token handling at all.
-- A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
+- A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, and a "Remove personal data" toggle, off until ticked.
 - Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
 - Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)); a new release means re-dragging the bookmark. The panel says when a newer version is out, from one cookieless request for `latest.json` on the install site ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)); otherwise the script talks only to xcontest.org.
 - Phones: bookmarklets work but are fiddly to install, and Chrome on Android only runs one picked from the address bar's suggestions, not from the bookmarks list (found on 2026-12-20; the install page says so). XContest has no mobile layout, so a phone shows the page zoomed out; the panel undoes that zoom (`src/bookmarklet/fit.ts`). A browser extension with the same panel is the fallback if it matters.
@@ -58,19 +58,23 @@ Packaging: Node 24 single executable applications (a CommonJS bundle injected wi
 
 ### Removing personal data
 
-Pseudonymous, not anonymous: a public XContest flight can be matched by date, takeoff and distance. The UI says so.
+Pseudonymous, not anonymous: a public XContest flight can be matched by its date and track. The UI says so. One choice, on or off; the track stays whole, for analysis of takeoffs and landings ([ADR 0005](adr/0005-what-cleaning-removes.md)).
 
 | Where | Holds | Default |
 |---|---|---|
 | `HFPLT`, `HFCM2`, `HFCID` headers | pilot, co-pilot, competition ID | removed |
 | `HFGID` header, A record serial | glider registration, logger serial | removed |
-| `HFGTY` header | glider model | kept (option to remove) |
+| `HOSIT` header | site, which can be a home | removed |
+| `HFGTY` header | glider model | kept |
 | L records | free-text comments, app IDs | removed |
 | G record | security signature, invalid after any edit | removed |
-| file names, archive name | XContest username | renamed to a content hash |
-| first and last fixes | home, for garden takeoffs or landings | optional privacy radius trims them |
+| C records | declared task, whose points can be a home | removed |
+| file names | XContest username | renamed to date, time and a content hash |
+| archive name | XContest username | `xcontest-<year>-clean.zip` |
+| B records | the track, with takeoff and landing | kept whole |
+| `manifest.json` | what was done, and a random contributor ID | added |
 
-Cleaning runs in core, so the bookmarklet and the CLI produce identical files. Archives are rewritten with fflate.
+Cleaning runs in core (`src/core/igc.ts`, `src/core/clean.ts`), so the bookmarklet and the CLI produce identical files. Archives are rewritten with fflate. A header keeps its label and loses its value; the details and the reasons are in [ADR 0005](adr/0005-what-cleaning-removes.md).
 
 ## What we borrow
 
@@ -80,8 +84,8 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 |---|---|
 | The XContest download script: `seasonLinks`, `exportLinks`, `filename`, `sanitize`, `parsePaste`, the logged-in check, the ZIP magic check | `src/core/xcontest.ts`, with its existing tests |
 | The ADR on manual login and Turnstile | `docs/adr/0001-a-person-logs-in.md` |
-| The IGC parser (`parseIgc`) | header and B-record parsing for cleaning and for a fix-count sanity check |
-| `sha256Hex` | content-hash file names |
+| The IGC parser (`parseIgc`) | not needed: cleaning works line by line on the bytes ([ADR 0005](adr/0005-what-cleaning-removes.md)) |
+| `sha256Hex` | not needed: `crypto.subtle` names the cleaned flights |
 | Dependency-free ZIP reader and its tests | only if we drop fflate for reading |
 | Tooling | `node --test` on `test/*.test.mjs`, `.ts` specifiers run directly by Node, lefthook with the shared token-budget and dash hooks and rumdl, oxlint, prettier, AGENTS.md, GLOSSARY.md, ADRs |
 
@@ -103,8 +107,8 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 ## Layout
 
 ```text
-src/core/        html.ts, xcontest.ts, download.ts, probe.ts, report.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
-src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts, version.ts (browser only, same rule)
+src/core/        html.ts, xcontest.ts, download.ts, probe.ts, report.ts, igc.ts, clean.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
+src/bookmarklet/ loader.ts, backup.ts, panel.ts, clean-options.ts, save.ts, report.ts, version.ts (browser only, same rule)
 scripts/         build.mjs (the site into _site/), build-cli.mjs (the executables into _build/), serve-fixtures.mjs (a local stand-in for XContest)
 src/cli/         paste.ts, session.ts, folder.ts, args.ts, main.ts, bin.ts
 site/            index.html (install page, how it works, privacy)
@@ -125,8 +129,8 @@ Each one ends with a pushed PR, a short summary, and a stop until told to contin
 2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Passed on 2026-12-19; the answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
 3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)), released as v0.1.0 and run by the maintainer on XContest on 2026-12-20: all 8 seasons listed, the 7 with flights saved.
 4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only. Failed on 2026-12-20: Turnstile answered "Verification failed" in Chrome on Linux, so the CLI takes a pasted session ([cli-login-spike.md](cli-login-spike.md), [ADR 0004](adr/0004-the-cli-takes-a-pasted-session.md)).
-5. **CLI and binaries.** Commands above with the paste handover, release matrix, README install and "Copy as cURL" steps per OS and browser. Built and smoke-run against the fixtures on 2026-12-20 ([cli.md](cli.md)); the maintainer's run on XContest and on macOS and Windows is next, then v0.2.0.
-6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above.
+5. **CLI and binaries.** Commands above with the paste handover, release matrix, README install and "Copy as cURL" steps per OS and browser. Built and smoke-run against the fixtures on 2026-12-20 ([cli.md](cli.md)) and released as v0.2.0 the same day. The maintainer's run on XContest, macOS and Windows is still to come.
+6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above. Built on 2026-12-20 ([ADR 0005](adr/0005-what-cleaning-removes.md)): one choice, the track kept whole, a manifest with a contributor ID. Checked on the maintainer's real 2026 export locally (165 flights, every fix kept, no login or pilot name left, 3 s), and smoke-run in Chrome and with the built executable against the fixtures.
 
 ## Open questions
 
