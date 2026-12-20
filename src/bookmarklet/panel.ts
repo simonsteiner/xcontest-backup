@@ -192,7 +192,7 @@ async function panel(
       : `${rows.length} seasons on your account. Untick any you don't want.`,
   );
   hint.textContent = folderPicker
-    ? 'Your browser asks for a folder once. Seasons already in it are skipped, so running it again picks up where it stopped; the current season is always fetched fresh. One request at a time, with a short pause between them.'
+    ? 'Your browser asks once for a folder and for permission to save in it. Seasons already in it are skipped, so running it again picks up where it stopped; the current season is always fetched fresh. One request at a time, with a short pause between them.'
     : 'Each season saves as a normal download, and your browser may ask once to allow several. One request at a time, with a short pause between them.';
   list.hidden = hint.hidden = copy.hidden = false;
   $('.actions').hidden = false;
