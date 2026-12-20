@@ -9,13 +9,14 @@
 import {
   MY_FLIGHTS,
   exportLink,
-  exportYear,
+  exportName,
   filename,
   isCurrentSeason,
   isZip,
   seasonClosed,
   seasonLinks,
   wentToLogin,
+  type ExportName,
   type Season,
 } from './xcontest.ts';
 
@@ -89,7 +90,7 @@ export interface DownloadOptions {
    * among them, written after the season closed, is skipped without a
    * request, so a second run resumes. The current season is always fetched
    * again, and so is a past one saved while it was still open: both may have
-   * gained flights since.
+   * gained flights since. See doneAlready for whose exports count.
    */
   saved?: Iterable<SavedFile>;
   /** Checked before every request: once aborted, the run stops with XContestError('stopped'). */
@@ -165,23 +166,51 @@ export async function downloadSeasons(
     stopIfAborted(signal);
     return get(url);
   };
-  const complete = new Map<string, string>();
-  for (const { name, modified } of saved) {
-    const year = exportYear(name);
-    if (year && modified >= seasonClosed(year)) complete.set(year, name);
-  }
+  const exports = [...saved].flatMap(({ name, modified }) => {
+    const parsed = exportName(name);
+    return parsed && modified >= seasonClosed(parsed.year) ? [{ name, ...parsed }] : [];
+  });
+  // Learned from the first export this run saves; the server names the pilot.
+  let pilot: string | undefined;
 
   const results: SeasonResult[] = [];
   for (const [index, season] of seasons.entries()) {
     onProgress?.({ type: 'start', season, index, total: seasons.length });
-    const done = season.year !== undefined && !isCurrentSeason(season) && complete.get(season.year);
+    const done =
+      season.year !== undefined && !isCurrentSeason(season)
+        ? doneAlready(exports, season.year, pilot)
+        : undefined;
     const result: SeasonResult = done
       ? { season, status: 'skipped', name: done }
       : await downloadSeason(season, paced, save);
+    if (result.status === 'saved') pilot ??= exportName(result.name)?.pilot;
     results.push(result);
     onProgress?.({ type: 'done', result });
   }
   return results;
+}
+
+/**
+ * The name of a closed export for `year` that is the pilot's own, if any. A
+ * folder may hold another pilot's exports too (two pilots sharing one), and
+ * theirs must not pass for the pilot's. Once the run has saved one export
+ * `pilot` is known, and only that login, or our fallback name, which names
+ * none, counts. Before that, an export counts only while every export in the
+ * folder names the same login.
+ */
+export function doneAlready(
+  exports: readonly ({ name: string } & ExportName)[],
+  year: string,
+  pilot: string | undefined,
+): string | undefined {
+  const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+  const logins = exports.flatMap((e) => (e.pilot ? [e.pilot] : []));
+  const ours = ({ pilot: login }: ExportName): boolean => {
+    if (login === undefined) return true;
+    if (pilot !== undefined) return same(login, pilot);
+    return logins.every((other) => same(other, login));
+  };
+  return exports.find((e) => e.year === year && ours(e))?.name;
 }
 
 async function downloadSeason(season: Season, get: Get, save: Save): Promise<SeasonResult> {

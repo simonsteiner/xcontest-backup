@@ -4,7 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { downloadSeasons, isRefusal, listSeasons, XContestError } from '../src/core/download.ts';
+import {
+  doneAlready,
+  downloadSeasons,
+  isRefusal,
+  listSeasons,
+  XContestError,
+} from '../src/core/download.ts';
+import { exportName } from '../src/core/xcontest.ts';
 import { ORIGIN, PILOT, account, exportPath, fakeGet } from './fixtures.mjs';
 
 const YEARS = ['2026', '2025', '2024'];
@@ -67,6 +74,35 @@ test('resume: the current season is the one without a year, whichever page liste
   const save = async () => {};
   const results = await downloadSeasons(seasons, { get, save, saved, pause: noPause });
   assert.equal(results[0].status, 'saved', '2026 is still current, so never skipped');
+});
+
+test("resume: another pilot's export of the same season is not the pilot's", async () => {
+  // The run learns the pilot from 2026, the first export it saves.
+  const saved = [file('igc.otherPilot.world2025.zip'), file('igc.otherPilot.world2024.zip')];
+  const { results } = await run(account(YEARS), { saved });
+  assert.deepEqual(
+    (await results).map((r) => r.status),
+    ['saved', 'saved', 'saved'],
+  );
+});
+
+test('doneAlready: whose saved exports count', () => {
+  const exports = (...names) => names.map((name) => ({ name, ...exportName(name) }));
+  const mine = `igc.${PILOT}.world2025.zip`;
+  const other = 'igc.otherPilot.world2025.zip';
+
+  assert.equal(doneAlready(exports(other, mine), '2025', PILOT), mine, 'the known pilot');
+  assert.equal(doneAlready(exports(mine.toUpperCase()), '2025', PILOT), mine.toUpperCase());
+  assert.equal(doneAlready(exports(other), '2025', PILOT), undefined);
+  assert.equal(doneAlready(exports('xcontest-2025.zip'), '2025', PILOT), 'xcontest-2025.zip');
+  // Before the run has saved anything: one login in the folder is taken as the pilot's.
+  assert.equal(doneAlready(exports(mine, `igc.${PILOT}.world2024.zip`), '2025', undefined), mine);
+  assert.equal(
+    doneAlready(exports(mine, 'igc.otherPilot.world2024.zip'), '2025', undefined),
+    undefined,
+    'two logins: neither counts until the run knows which is the pilot',
+  );
+  assert.equal(doneAlready(exports(mine), '2024', PILOT), undefined, 'another season');
 });
 
 test('a throwing get ends the run as network, and names no token', async () => {
