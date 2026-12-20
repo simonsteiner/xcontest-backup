@@ -5,7 +5,7 @@ import {
   DEFAULT_NAME,
   exportLink,
   exportLinks,
-  exportYear,
+  exportName,
   filename,
   isCurrentSeason,
   seasonClosed,
@@ -146,13 +146,16 @@ test('exportLink: a flight detail link is never the season export', () => {
   assert.equal(exportLink(both, BASE)?.href, `https://www.xcontest.org${exportPath('2026')}`);
 });
 
-test('exportYear: the season of a saved export, by the names we and XContest give', () => {
-  assert.equal(exportYear(`igc.${PILOT}.world2025.zip`), '2025');
-  assert.equal(exportYear('IGC.example.Pilot.World2024.ZIP'), '2024');
-  assert.equal(exportYear('xcontest-2023.zip'), '2023');
-  assert.equal(exportYear('igc.x.cz2025.zip'), undefined, 'another league is not this export');
-  assert.equal(exportYear('holiday-2025.zip'), undefined);
-  assert.equal(exportYear(DEFAULT_NAME), undefined);
+test('exportName: season and pilot of a saved export, by the names we and XContest give', () => {
+  assert.deepEqual(exportName(`igc.${PILOT}.world2025.zip`), { year: '2025', pilot: PILOT });
+  assert.deepEqual(exportName('IGC.example.Pilot.World2024.ZIP'), {
+    year: '2024',
+    pilot: 'example.Pilot',
+  });
+  assert.deepEqual(exportName('xcontest-2023.zip'), { year: '2023', pilot: undefined });
+  assert.equal(exportName('igc.x.cz2025.zip'), undefined, 'another league is not this export');
+  assert.equal(exportName('holiday-2025.zip'), undefined);
+  assert.equal(exportName(DEFAULT_NAME), undefined);
 });
 
 test('isCurrentSeason: no year in the path, whatever the page showed', () => {
@@ -161,6 +164,6 @@ test('isCurrentSeason: no year in the path, whatever the page showed', () => {
   assert.equal(isCurrentSeason(past), false);
 });
 
-test("seasonClosed: a month after the season's calendar year", () => {
-  assert.equal(new Date(seasonClosed('2025')).toISOString(), '2026-02-01T00:00:00.000Z');
+test('seasonClosed: after the season ends on 30 September and its 14 days of claims', () => {
+  assert.equal(new Date(seasonClosed('2025')).toISOString(), '2025-11-01T00:00:00.000Z');
 });

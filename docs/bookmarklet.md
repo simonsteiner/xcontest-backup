@@ -7,7 +7,8 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 - **The bookmark** (`src/bookmarklet/loader.ts`) is a short `javascript:` URL. On xcontest.org it adds one `<script>` for `https://simonsteiner.github.io/xcontest-backup/v/<version>/backup.js`, with `crossorigin` and the file's SHA-384 `integrity`, so the browser runs that exact file or nothing. Anywhere else it only says where to go.
 - **backup.js** (`src/bookmarklet/backup.ts`) refuses to run off xcontest.org, while another click is at work, or after a refusal, and otherwise opens the panel.
 - **The panel** (`src/bookmarklet/panel.ts`) sits in a shadow root. One request to the current season's my-flights lists every season, all ticked. One button downloads the ticked ones through `downloadSeasons`: one request at a time, a 1 to 3 s pause before each, a stop at the first refusal.
-- **Saving** (`src/bookmarklet/save.ts`): on Chromium the pilot picks a folder once and every ZIP is written there. A past season whose export is already in the folder is skipped without a request, so a second click resumes. The current season is always fetched again, and so is a past season whose file was written before the season closed (a month after its calendar year, a guess in `seasonClosed`), since it may lack the last flights. An empty file, which an unfinished write leaves, doesn't count. Elsewhere, or with "Save as downloads instead", each ZIP is a normal download, and a season counts as sent to the browser, which may still block it.
+- **Saving** (`src/bookmarklet/save.ts`): on Chromium the pilot picks a folder once and every ZIP is written there. A past season whose export is already in the folder is skipped without a request, so a second click resumes. The current season is always fetched again, and so is a past season whose file was written before the season closed (on 1 November of its year: a World XContest season runs 1 October to 30 September and takes claims for 14 days after a flight, `seasonClosed`), since it may lack the last flights. An empty file, which an unfinished write leaves, doesn't count, nor does another pilot's export in a shared folder: once the run has saved one export it knows the pilot's login from the name, and before that a saved export counts only if every export in the folder names the same login (`doneAlready`). Elsewhere, or with "Save as downloads instead", each ZIP is a normal download, and a season counts as sent to the browser, which may still block it.
+- **Newer version**: the panel asks the install site for `latest.json` (`src/bookmarklet/version.ts`), without cookies, and links to the install page when a newer version is out ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)). `LATEST=0.2.0 npm run serve:fixtures` fakes one.
 - **Copy report** copies a redacted report (the probe of my-flights and a line per season) for a bug report.
 
 ## How a run ends
@@ -20,6 +21,10 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 | The pilot presses Stop | Cancels the request in flight and sends nothing more | Clicking again sends only what is left |
 
 Finished seasons are unticked as they complete, so "what is left" holds for plain downloads too.
+
+## Tests
+
+`test/panel.test.mjs` opens the panel in a [happy-dom](https://github.com/capricorn86/happy-dom) page on <https://www.xcontest.org> that answers with the fixture account: the season list, plain downloads, a refusal, a double-click, Stop, resuming into a fake folder, and the newer-version link. Only the native folder dialog and a real browser's download prompt are left to the smoke run below.
 
 ## Smoke run without XContest
 

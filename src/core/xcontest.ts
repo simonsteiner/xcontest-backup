@@ -168,17 +168,25 @@ export function filename(
   return /\.zip$/i.test(path) ? sanitize(path) : sanitize(fallback);
 }
 
+/** What a saved export's file name says about it. */
+export interface ExportName {
+  /** The season, "2025". */
+  year: string;
+  /** The XContest login the server put in the name, or undefined in our fallback name. */
+  pilot: string | undefined;
+}
+
 /**
- * The season a saved export is for, read off its file name, or undefined
- * when the name is not one ours or XContest's: the server's
+ * The season and pilot of a saved export, read off its file name, or
+ * undefined when the name is not one ours or XContest's: the server's
  * `igc.<pilot>.world2026.zip`, or our fallback `xcontest-2026.zip`. Used to
  * skip seasons a folder already holds.
  */
-export function exportYear(name: string): string | undefined {
-  return (
-    /^igc\..+\.world(20\d{2})\.zip$/i.exec(name)?.[1] ??
-    /^xcontest-(20\d{2})\.zip$/i.exec(name)?.[1]
-  );
+export function exportName(name: string): ExportName | undefined {
+  const server = /^igc\.(.+)\.world(20\d{2})\.zip$/i.exec(name);
+  if (server?.[1] && server[2]) return { year: server[2], pilot: server[1] };
+  const ours = /^xcontest-(20\d{2})\.zip$/i.exec(name)?.[1];
+  return ours ? { year: ours, pilot: undefined } : undefined;
 }
 
 /**
@@ -195,13 +203,15 @@ export function isCurrentSeason(season: Season): boolean {
 }
 
 /**
- * When a season's export stops changing, in ms since the epoch: a guess, as
- * the page doesn't say. A World XContest season ends with its calendar year
- * at the latest; a month on top lets late flights in. An export saved before
- * then may be missing flights, so it doesn't count as done.
+ * When a season's export stops changing, in ms since the epoch. World
+ * XContest season 2026 ran from 1 October 2025 to 30 September 2026, and a
+ * flight may be claimed up to 14 days after it was flown (rules 2.2 and 3.1,
+ * https://www.xcontest.org/world/en/rules/, read 2026-12-20). So the last
+ * flights of a season arrive by 14 October; 1 November leaves room. An export
+ * saved before then may be missing flights, so it doesn't count as done.
  */
 export function seasonClosed(year: string): number {
-  return Date.UTC(Number(year) + 1, 1, 1);
+  return Date.UTC(Number(year), 10, 1);
 }
 
 /** The name comes from a remote server, so it does not get to pick the path. */

@@ -89,6 +89,11 @@ test('install page: the bookmark, the version, the hash and the not-affiliated l
   assert.doesNotMatch(page, /\{\{|ff7901/i, 'every placeholder filled, no XContest orange');
 });
 
+test('latest.json: the version this site was built for, and backup.js asks the same site', () => {
+  assert.deepEqual(JSON.parse(site.files.get('latest.json')), { version: '9.8.7' });
+  assert.ok(backup.includes(JSON.stringify(PAGES)), 'the install page is the update link');
+});
+
 test('render: a placeholder without a value fails the build', () => {
   assert.equal(render('<a href="{{A}}">', { A: 'x"y' }), '<a href="x&#34;y">');
   assert.throws(() => render('{{MISSING}}', {}), /no value for \{\{MISSING\}\}/);

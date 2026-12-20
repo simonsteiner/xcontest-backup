@@ -20,7 +20,7 @@ npx rumdl check README.md  # lint Markdown; the hook runs it with --fix on stage
 
 - **`src/core` runs in the browser too**, and `src/bookmarklet` only there. No Node built-ins in either, `node:` or bare (oxlint enforces the imports, `tsc -p tsconfig.browser.json` the globals such as `Buffer`); take what you need as a parameter, as `downloadSeasons` takes `get` and `save`.
 - **Node runs the `.ts` sources directly.** Imports name the `.ts` file, and only erasable TypeScript is allowed: no enums, namespaces or parameter properties.
-- **Tests are `node --test` files in `test/*.test.mjs`** that import `src/` directly. Page fixtures are hand-written in `test/fixtures.mjs`.
+- **Tests are `node --test` files in `test/*.test.mjs`** that import `src/` directly. Page fixtures are hand-written in `test/fixtures.mjs`. The panel's tests run in happy-dom (`test/panel.test.mjs`).
 - **Every guess about XContest's markup lives in `src/core/xcontest.ts`** as a pure function over HTML, with a test.
 - **Say pilot, not user**, in prose and UI copy.
 - **A published `backup.js` never changes.** Bookmarks pin it by hash; a change ships as a new version in `package.json` and a new tag ([docs/release.md](docs/release.md)).

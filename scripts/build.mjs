@@ -1,6 +1,7 @@
 // Build the bookmarklet and its install page into _site/:
 //   index.html             the install page, with the bookmark to drag
 //   v/<version>/backup.js  the script the bookmark loads, pinned by its SRI hash
+//   latest.json            the newest version, for the panel's newer-version link
 //
 //   node scripts/build.mjs [--base URL]   (default: the GitHub Pages site)
 //
@@ -67,7 +68,12 @@ export function render(template, values) {
  */
 export async function buildSite({ base = PAGES, version = pkg.version, local = false } = {}) {
   const __LOCAL__ = JSON.stringify(local);
-  const backup = `${await bundle('backup.ts', { __VERSION__: JSON.stringify(version), __LOCAL__ })}\n`;
+  const site = new URL('.', base).href;
+  const backup = `${await bundle('backup.ts', {
+    __VERSION__: JSON.stringify(version),
+    __SITE__: JSON.stringify(site),
+    __LOCAL__,
+  })}\n`;
   const hash = integrity(backup);
   const script = new URL(`v/${version}/backup.js`, base).href;
   const loader = await bundle('loader.ts', {
@@ -87,6 +93,7 @@ export async function buildSite({ base = PAGES, version = pkg.version, local = f
   const files = new Map([
     ['index.html', page],
     [`v/${version}/backup.js`, backup],
+    ['latest.json', `${JSON.stringify({ version })}\n`],
   ]);
   return { files, version, integrity: hash, script, loader, bookmark };
 }

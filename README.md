@@ -17,7 +17,7 @@ Unofficial: this project is not made by, affiliated with or endorsed by XContest
 - **It never logs in for you** and never sees your password. You log in to XContest yourself; the tool uses that session ([why](docs/adr/0001-a-person-logs-in.md)).
 - **Only your own flights.** It fetches your My flights page and your season exports, the same files XContest's Export button gives you. It doesn't crawl other pilots, rankings or flight lists.
 - **No hammering.** One request at a time with a pause between them, and it stops at the first refusal instead of retrying.
-- **No tracking.** It talks to xcontest.org and nothing else.
+- **No tracking.** It talks to xcontest.org, plus one request without cookies to its own install site to see whether a newer version is out.
 
 Your flights are yours. XContest's terms of use still apply to how you use the site.
 

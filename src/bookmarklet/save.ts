@@ -90,7 +90,7 @@ export function saveToFolder(folder: Folder): Save {
     try {
       const out = await (await folder.getFileHandle(name, { create: true })).createWritable();
       try {
-        await out.write(bytes.slice());
+        await out.write(bytes);
       } catch (err) {
         await out.abort().catch(() => {});
         throw err;
@@ -105,7 +105,7 @@ export function saveToFolder(folder: Folder): Save {
 
 /** An ordinary download, named by the server. The browser may ask once to allow several. */
 export const saveAsDownload: Save = async (name, bytes) => {
-  const url = URL.createObjectURL(new Blob([bytes.slice()], { type: 'application/zip' }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

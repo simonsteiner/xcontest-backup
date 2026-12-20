@@ -19,8 +19,10 @@
     "serve:fixtures": "node scripts/serve-fixtures.mjs"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
     "lefthook": "^2.3.3",
     "oxlint": "^1.98.0",
     "prettier": "^3.10.3",

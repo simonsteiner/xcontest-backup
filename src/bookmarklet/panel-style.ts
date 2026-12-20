@@ -51,6 +51,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 4px 12px; margin-top: 14px; color: var(--muted); font-size: 12px; }
 footer .copy { padding: 0 12px; font-size: 12px; }
+.update { flex-basis: 100%; color: var(--accent); font-weight: 600; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 `;
