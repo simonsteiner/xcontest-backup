@@ -5,6 +5,7 @@
 // touching xcontest.org; see docs/bookmarklet.md.
 //
 //   FAIL=2025:429 npm run serve:fixtures   answers 429 for the 2025 export
+//   LATEST=0.2.0 npm run serve:fixtures    latest.json says 0.2.0 is out
 
 import { createServer } from 'node:http';
 
@@ -20,13 +21,19 @@ const routes = account(['2026', '2025', '2024', '2023'], {
   zip: (year) => zipOf(flights(year)),
 });
 const site = await buildSite({ base: `http://localhost:${PORT}/site/`, local: true });
+if (process.env.LATEST)
+  site.files.set('latest.json', JSON.stringify({ version: process.env.LATEST }));
 
 createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', ORIGIN).pathname;
   if (path.startsWith('/site/')) {
     const file = site.files.get(path.slice('/site/'.length) || 'index.html');
     if (!file) return res.writeHead(404).end('not found');
-    const type = path.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8';
+    const type = path.endsWith('.js')
+      ? 'text/javascript'
+      : path.endsWith('.json')
+        ? 'application/json'
+        : 'text/html; charset=utf-8';
     return res.writeHead(200, { 'content-type': type }).end(file);
   }
 

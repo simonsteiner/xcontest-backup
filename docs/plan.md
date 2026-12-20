@@ -41,7 +41,7 @@ Core reads the season picker on my-flights (every season the account has, so no 
 - The script runs inside the pilot's logged-in session, so fetches to xcontest.org carry the session cookie automatically. No token handling at all.
 - A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
 - Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
-- Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)); a new release means re-dragging the bookmark. The script talks to nothing but xcontest.org, so the panel does not yet say when a newer version exists; that would take a request to GitHub Pages, to be decided.
+- Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)); a new release means re-dragging the bookmark. The panel says when a newer version is out, from one cookieless request for `latest.json` on the install site ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)); otherwise the script talks only to xcontest.org.
 - Phones: bookmarklets work but are fiddly to install. Document it; a browser extension with the same panel is the fallback if it matters.
 
 ### CLI
@@ -105,7 +105,7 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 
 ```text
 src/core/        html.ts, xcontest.ts, download.ts, probe.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
-src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts (browser only, same rule)
+src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts, version.ts (browser only, same rule)
 scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest)
 src/cli/         paste.ts; later main.ts, chrome.ts, session.ts
 site/            index.html (install page, how it works, privacy)

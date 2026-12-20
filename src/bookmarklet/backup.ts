@@ -9,6 +9,8 @@ import { openPanel } from './panel.ts';
 
 /** Set by the build (scripts/build.mjs) from package.json. */
 declare const __VERSION__: string;
+/** The install page (scripts/build.mjs): the newer-version link, and its latest.json. */
+declare const __SITE__: string;
 /** True only in the fixture server's build: then localhost counts as XContest. */
 declare const __LOCAL__: boolean;
 
@@ -30,7 +32,7 @@ function main(): void {
     );
     return;
   }
-  openPanel(__VERSION__);
+  openPanel(__VERSION__, { site: __SITE__ });
 }
 
 main();

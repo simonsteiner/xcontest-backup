@@ -31,6 +31,7 @@ import {
   saveToFolder,
   type Folder,
 } from './save.ts';
+import { isNewer, latestVersion } from './version.ts';
 
 const ID = 'xcontest-backup';
 const CLOSE_ICON = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
@@ -51,6 +52,7 @@ const TEMPLATE = `
   <footer>
     <span>Unofficial, not affiliated with XContest.</span>
     <span><button class="copy" type="button" hidden>Copy report</button> <span class="version"></span></span>
+    <a class="update" target="_blank" rel="noopener" hidden></a>
   </footer>
 </section>`;
 
@@ -60,8 +62,13 @@ interface Row {
   status: HTMLElement;
 }
 
+export interface PanelOptions {
+  /** The install page, where latest.json says which version is newest. */
+  site: string;
+}
+
 /** Open the panel, replacing one a previous click left open. */
-export function openPanel(version: string): void {
+export function openPanel(version: string, options: PanelOptions): void {
   document.getElementById(ID)?.remove();
   const host = document.createElement('div');
   host.id = ID;
@@ -69,6 +76,7 @@ export function openPanel(version: string): void {
   root.innerHTML = `<style>${STYLE}</style>${TEMPLATE}`;
   document.body.append(host);
   void panel(root, host, version);
+  void offerUpdate(root, version, options.site);
 }
 
 async function panel(root: ShadowRoot, host: HTMLElement, version: string): Promise<void> {
@@ -275,6 +283,16 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
     void run(folderPicker);
   };
   alt.onclick = () => void run(false);
+}
+
+/** A link to the install page in the footer, when a newer version is out. */
+async function offerUpdate(root: ShadowRoot, version: string, site: string): Promise<void> {
+  const latest = await latestVersion(new URL('latest.json', site).href);
+  if (!latest || !isNewer(latest, version)) return;
+  const link = root.querySelector<HTMLAnchorElement>('.update')!;
+  link.href = site;
+  link.textContent = `Version ${latest} is out: get the new bookmark`;
+  link.hidden = false;
 }
 
 function addRow(list: HTMLElement, season: Season, onChange: () => void): Row {

@@ -223,7 +223,10 @@
           No hammering: one request at a time, and it stops at the first refusal instead of
           retrying.
         </li>
-        <li>No tracking: once loaded, it talks to xcontest.org and nothing else.</li>
+        <li>
+          No tracking: once loaded, it talks to xcontest.org, plus one request without cookies to
+          this site to see whether a newer version is out.
+        </li>
       </ul>
 
       <h2>What the bookmark runs</h2>
@@ -232,7 +235,8 @@
         XContest page. It carries the script's SHA-384 hash, <code>{{INTEGRITY}}</code>, so your
         browser refuses to run anything else from that address. Each release lives at its own
         address and is never changed, so your bookmark keeps working; drag the new one when you want
-        a newer version. The <a href="{{SOURCE}}">source for this version</a> is on GitHub.
+        a newer version, and the panel tells you when one is out. The
+        <a href="{{SOURCE}}">source for this version</a> is on GitHub.
       </p>
 
       <h2>On a phone</h2>
