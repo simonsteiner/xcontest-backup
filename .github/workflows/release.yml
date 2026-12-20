@@ -108,7 +108,9 @@ jobs:
             exit 1
           }
       # An executable already on the release stays: a re-run never swaps a
-      # file someone may have downloaded and checked against its sha256.
+      # file someone may have downloaded and checked against its sha256. Each
+      # goes up with its .sha256 in one upload, so the two always come from
+      # the same build; a release with only one of them stops for a person.
       - name: Publish the CLI executables on the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -116,13 +118,18 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           assets=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          on_release() { grep -qx "$1" <<<"$assets"; }
           for file in cli/xcontest-backup-*; do
+            [[ "$file" == *.sha256 ]] && continue
             name=$(basename "$file")
-            if grep -qx "$name" <<<"$assets"; then
+            if on_release "$name" && on_release "$name.sha256"; then
               echo "$name is already on $TAG; keeping it"
-              continue
+            elif on_release "$name" || on_release "$name.sha256"; then
+              echo "::error::release $TAG has only one of $name and $name.sha256; delete it and run again"
+              exit 1
+            else
+              gh release upload "$TAG" --repo "$REPO" "$file" "$file.sha256"
             fi
-            gh release upload "$TAG" --repo "$REPO" "$file"
           done
 
   pages:

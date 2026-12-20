@@ -19,7 +19,7 @@ A `v*` tag runs [`.github/workflows/release.yml`](../.github/workflows/release.y
 
 3. The workflow fails if the tag and `package.json` disagree. When it is green, the install page at <https://simonsteiner.github.io/xcontest-backup/> offers the new bookmark, and older bookmarks keep loading their own version.
 
-Never delete a release or its `backup.js`: bookmarks made for that version would stop loading at the next deploy. A re-run keeps an executable already on the release rather than replace it.
+Never delete a release or its `backup.js`: bookmarks made for that version would stop loading at the next deploy. A re-run keeps an executable already on the release rather than replace it. Each goes up together with its `.sha256`; a release that has only one of the two stops the run, so delete that file and run it again.
 
 ## Before tagging: try it against the fixtures
 
