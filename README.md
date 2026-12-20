@@ -4,7 +4,7 @@ Download every season of your own [XContest](https://www.xcontest.org) flights a
 
 Unofficial: this project is not made by, affiliated with or endorsed by XContest.
 
-**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data comes with the next release. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data is new in 0.3.0. The plan is in [docs/plan.md](docs/plan.md).
 
 ## What it does
 
@@ -84,7 +84,7 @@ The manifest also carries a contributor ID: a random number made once on your co
 
 "Remove personal data" im Panel oder `--clean` im Kommandozeilen-Tool entfernt aus jedem Flug: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers, Kommentare, die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Jede Saison wird als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt.
 
-Das Ergebnis ist pseudonym, nicht anonym: Wer die Dateien hat, kann jeden Flug anhand von Datum und Track deinem öffentlichen XContest-Flug zuordnen. Einmal weitergegeben, kannst du die Dateien nicht zurückholen. Das Tool schickt nichts irgendwohin: Du bekommst ZIP-Dateien, und wem du sie gibst und was damit geschehen darf, machst du mit dem Empfänger aus.
+Das Ergebnis ist pseudonym, nicht anonym: Wer die Dateien hat, kann jeden Flug anhand von Datum und Track deinem öffentlichen XContest-Flug zuordnen, und einen Wettkampfflug seiner Aufgabe. Einmal weitergegeben, kannst du die Dateien nicht zurückholen. Das Tool schickt nichts irgendwohin: Du bekommst ZIP-Dateien, und wem du sie gibst und was damit geschehen darf, machst du mit dem Empfänger aus.
 
 ## Development
 
