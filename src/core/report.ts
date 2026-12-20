@@ -85,6 +85,20 @@ export function formatProbe(report: ProbeReport, browser?: Browser): string {
 }
 
 /** "15.9 MB", or "412 kB" below a tenth of a megabyte, in the pilot's own number format. */
+/**
+ * What a saved season holds, for its line in the panel and the CLI: the
+ * flights of a cleaned export, else `files`, the entries its ZIP lists.
+ */
+export function savedCount(
+  result: Extract<SeasonResult, { status: 'saved' }>,
+  files: number | undefined,
+): string | undefined {
+  if (result.flights !== undefined) {
+    return `${result.flights} ${result.flights === 1 ? 'flight' : 'flights'}`;
+  }
+  return files === undefined ? undefined : `${files} ${files === 1 ? 'file' : 'files'}`;
+}
+
 export function formatSize(bytes: number): string {
   const small = bytes < 100_000;
   return new Intl.NumberFormat(undefined, {

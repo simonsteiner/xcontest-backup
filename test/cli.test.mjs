@@ -350,7 +350,7 @@ test('download --clean: cleaned seasons, said to be pseudonymous, with one contr
   const { code, stdout, cwd, config } = await cli(['--clean', '--year', '2025'], { routes });
   assert.equal(code, 0);
   assert.match(stdout, /pseudonymous, not anonymous/);
-  assert.match(stdout, /^2025  saved xcontest-2025-clean\.zip, 3 files, /m);
+  assert.match(stdout, /^2025  saved xcontest-2025-clean\.zip, 2 flights, /m);
   const files = unzipSync(await readFile(join(cwd, 'xcontest-2025-clean.zip')));
   for (const file of Object.values(files)) {
     assert.ok(!new TextDecoder().decode(file).includes(PILOT));

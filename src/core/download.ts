@@ -68,7 +68,8 @@ export function isRefusal(err: unknown): boolean {
 export type Selection = 'all' | 'current' | readonly string[];
 
 export type SeasonResult =
-  | { season: Season; status: 'saved'; name: string; size: number }
+  /** `flights` only for a cleaned export, whose ZIP also holds the manifest. */
+  | { season: Season; status: 'saved'; name: string; size: number; flights?: number }
   /** A past season whose export the destination already holds; no request was made. */
   | { season: Season; status: 'skipped'; name: string }
   /** No export link: a season without flights has nothing to export. */
@@ -251,9 +252,10 @@ async function downloadSeason(
 
   const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;
   let name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
+  let flights: number | undefined;
   if (clean) {
     try {
-      bytes = (await cleanExport(bytes, clean, season.year)).bytes;
+      ({ bytes, flights } = await cleanExport(bytes, clean, season.year));
     } catch (err) {
       return { season, status: 'failed', reason: `could not clean it: ${message(err)}` };
     }
@@ -266,7 +268,13 @@ async function downloadSeason(
       cause: err,
     });
   }
-  return { season, status: 'saved', name, size: bytes.length };
+  return {
+    season,
+    status: 'saved',
+    name,
+    size: bytes.length,
+    ...(flights !== undefined && { flights }),
+  };
 }
 
 export interface Page {

@@ -17,7 +17,7 @@ import {
   type SeasonResult,
 } from '../core/download.ts';
 import { probe } from '../core/probe.ts';
-import { formatProbe, formatSize, pilotNames, redact } from '../core/report.ts';
+import { formatProbe, formatSize, pilotNames, redact, savedCount } from '../core/report.ts';
 import { MY_FLIGHTS, zipEntries } from '../core/xcontest.ts';
 import { USAGE, parse, type Args } from './args.ts';
 import { contributorId } from './contributor.ts';
@@ -213,8 +213,8 @@ function line(result: SeasonResult, files: Map<string, number | undefined>): str
   const year = (result.season.year ?? 'this season').padEnd(4);
   switch (result.status) {
     case 'saved': {
-      const n = files.get(result.name);
-      const count = n === undefined ? '' : `, ${n} ${n === 1 ? 'file' : 'files'}`;
+      const n = savedCount(result, files.get(result.name));
+      const count = n === undefined ? '' : `, ${n}`;
       return `${year}  saved ${result.name}${count}, ${formatSize(result.size)}`;
     }
     case 'skipped':

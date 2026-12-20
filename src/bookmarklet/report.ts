@@ -4,11 +4,11 @@
  */
 
 import type { SeasonResult } from '../core/download.ts';
-import { formatSize } from '../core/report.ts';
+import { formatSize, savedCount } from '../core/report.ts';
 
 /**
  * A season's outcome in a few words, for its row in the panel. `files` counts
- * the ZIP. A plain download is only handed to the browser, which may still
+ * the ZIP's entries; a cleaned export says its flights instead. A plain download is only handed to the browser, which may still
  * block it, so it isn't called saved.
  */
 export function rowStatus(
@@ -20,7 +20,7 @@ export function rowStatus(
     case 'saved':
       return [
         where === 'folder' ? 'saved' : 'sent to downloads',
-        files === undefined ? undefined : `${files} ${files === 1 ? 'file' : 'files'}`,
+        savedCount(result, files),
         formatSize(result.size),
       ]
         .filter(Boolean)

@@ -119,7 +119,7 @@ test('downloads every ticked season, unticks the finished ones and sums up', asy
 test('Remove personal data saves cleaned seasons with the contributor ID this browser keeps', async () => {
   localStorage.clear();
   serve(account(['2026', '2025'], { zip: () => exportZip() }));
-  const { $ } = await open();
+  const { $, rows } = await open();
   assert.equal($('.clean .more').hidden, true, 'the note shows once it is ticked');
   $('.clean input[name="clean"]').click();
   assert.equal($('.clean .more').hidden, false);
@@ -130,6 +130,9 @@ test('Remove personal data saves cleaned seasons with the contributor ID this br
   $('.go').click();
   await until(finished($));
   assert.deepEqual(downloads, ['xcontest-2026-clean.zip', 'xcontest-2025-clean.zip']);
+  for (const li of rows()) {
+    assert.match(li.querySelector('.status').textContent, /^sent to downloads, 2 flights, /);
+  }
   assert.equal($('.clean').disabled, false, 'unlocked after the run');
 
   let copied;
