@@ -106,8 +106,8 @@ Cleaning runs in core, so the bookmarklet and the CLI produce identical files. A
 ```text
 src/core/        html.ts, xcontest.ts, download.ts, probe.ts; later clean.ts, igc.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
 src/bookmarklet/ loader.ts, backup.ts, panel.ts, save.ts, report.ts, version.ts (browser only, same rule)
-scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest)
-src/cli/         paste.ts; later main.ts, chrome.ts, session.ts
+scripts/         build.mjs (the site into _site/), serve-fixtures.mjs (a local stand-in for XContest), login-spike.mjs (checkpoint 4)
+src/cli/         paste.ts, chrome.ts; later main.ts, session.ts
 site/            index.html (install page, how it works, privacy)
 test/            *.test.mjs, with HTML fixtures of my-flights and small IGC samples
 docs/            plan.md, adr/
@@ -124,8 +124,8 @@ Each one ends with a pushed PR, a short summary, and a stop until told to contin
 
 1. **Skeleton and core** (done). Repo, tooling, core ported from the reference script with its tests, `downloadSeasons` against fixtures. No network.
 2. **Bookmarklet spike (gate).** An unstyled bookmarklet the maintainer clicks on their own account: list seasons, download one ZIP, confirm it opens. If XContest blocks it, rethink before going further. Passed on 2026-12-19; the answers are in [bookmarklet-spike.md](bookmarklet-spike.md).
-3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)); the maintainer's run on XContest and the first release are next.
-4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only.
+3. **Bookmarklet for real.** Panel, folder picker and download fallback, install page, Pages deploy on tag. Built and smoke-run against the fixtures on 2026-12-19 ([bookmarklet.md](bookmarklet.md)) and released as v0.1.0 on 2026-12-20; the maintainer's run on XContest is next.
+4. **CLI login spike (gate).** Does an XContest login pass in a Chrome window started with a debugging port and no client attached? Yes: build automatic pickup. No: ship the paste flow only. The spike is built and smoke-run against the fixtures ([cli-login-spike.md](cli-login-spike.md)); the maintainer's run is next.
 5. **CLI and binaries.** Commands above, release matrix, README install steps per OS.
 6. **Personal data removal.** `clean.ts`, the toggle and `--clean`, fixtures proving every row of the table above.
 
