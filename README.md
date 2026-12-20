@@ -4,12 +4,12 @@ Download every season of your own [XContest](https://www.xcontest.org) flights a
 
 Unofficial: this project is not made by, affiliated with or endorsed by XContest.
 
-**Status:** the browser bookmark is ready for its first release; the command-line tool is still to come. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** the browser bookmark is out: get it from the [install page](https://simonsteiner.github.io/xcontest-backup/). The command-line tool is still to come. The plan is in [docs/plan.md](docs/plan.md).
 
 ## What it will do
 
 - **In your browser:** a bookmark you click on XContest's My flights page. It lists every season you have and downloads each season's IGC export. Nothing to install, and you are already logged in.
-- **On your computer:** `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one. The first time, it opens a Chrome window where you log in as usual.
+- **On your computer:** `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one. You log in in your own browser and paste one request copied from its developer tools, once per session ([why](docs/adr/0004-the-cli-takes-a-pasted-session.md)).
 - **Optionally remove personal data** (your name, glider registration, logger serial) before you share the files.
 
 ## What it does not do

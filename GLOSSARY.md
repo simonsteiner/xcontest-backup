@@ -6,7 +6,7 @@
 - **Season picker**: the unnamed `<select>` on my-flights whose options are every season the account has. It is the source of truth for which seasons exist; the tool never guesses a year.
 - **Export**: the ZIP of every IGC file in a season, linked from my-flights, typically `igc.<pilot>.world<year>.zip`. A season with no flights has no export.
 - **Session**: the cookies a logged-in browser holds for xcontest.org. The only credential the tool uses; never a password.
-- **Handover**: how the CLI gets a session from a browser the pilot logged in to: picked up from its own Chrome window, or pasted from a DevTools "Copy as cURL".
+- **Handover**: how the CLI gets a session from a browser the pilot logged in to: the pilot pastes a DevTools "Copy as cURL" of any XContest request ([ADR 0004](docs/adr/0004-the-cli-takes-a-pasted-session.md)).
 - **Bookmark**: what the pilot drags from the install page and clicks on XContest. It loads one released version of the script, pinned by its hash.
 - **Panel**: the box the bookmark opens on XContest: every season with a checkbox, and one button that downloads the ticked ones.
 - **Folder**: where the panel saves on Chromium. A past season's export already in it is not fetched again, unless it was saved before that season closed or names another pilot.

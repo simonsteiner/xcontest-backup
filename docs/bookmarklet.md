@@ -51,3 +51,11 @@ After the first release, or against a local build:
 3. Download into a new folder. Every season with flights should save as `igc.<pilot>.world<year>.zip` and open.
 4. Click Download again with every season ticked: past seasons say "already in the folder", and only the current one is fetched. (The season before the current one is fetched again if its file was saved before that season closed.)
 5. Note any refusal or surprise, and paste "Copy report" (it is redacted) into the PR or an issue.
+
+The run on 2026-12-20, with v0.1.0 from the install page in a Chromium browser on Windows, steps 1 to 3 and 5:
+
+- The panel listed 8 seasons: 2027 (current; season 2027 began on 1 October 2026), 2026 to 2021 and 2018. The picker leaves out years without flights.
+- The browser asked for the folder, then for permission to edit files in it, once. Its site settings show that as "File editing: Ask", the default.
+- All 7 seasons with flights saved and open: 810 IGC files, 59.3 MB in all, from 2027 (8 files, 0.5 MB) to 2026 (165 files, 15.9 MB). 2018 had no export link: listed in the picker, nothing to export.
+- No refusal, no other surprise. The redacted report masked the pilot and every token.
+- Step 4, the second run that resumes, wasn't reported.
