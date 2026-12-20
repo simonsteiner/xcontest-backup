@@ -47,7 +47,7 @@ xcontest-backup --year 2025      # one season; repeat --year, or 2024,2025
 xcontest-backup logout           # delete the saved session
 ```
 
-Seasons already in the folder are skipped, so running it again picks up where it stopped; the current season is always fetched again. Ctrl-C stops it after the request in flight.
+Seasons already in the folder are skipped, so running it again picks up where it stopped; the current season is always fetched again. Ctrl-C stops it at once, cancelling the request in flight; a season it was saving is left out, not half written.
 
 ### Your session
 
@@ -60,7 +60,7 @@ The tool never logs in ([why](docs/adr/0004-the-cli-takes-a-pasted-session.md)).
    - Chrome, Edge, Brave: Copy, then **Copy as cURL (bash)**. On Windows "Copy as cURL (cmd)" works too.
    - Firefox: Copy Value, then **Copy as cURL (POSIX)**.
    - Safari: **Copy as cURL**.
-5. Run `xcontest-backup session`, paste, and press Enter on an empty line.
+5. Run `xcontest-backup session`, paste, and press Enter on an empty line. Or hand it the clipboard straight away: `pbpaste | xcontest-backup session` on macOS, `Get-Clipboard | xcontest-backup session` in PowerShell, `wl-paste | xcontest-backup session` (or `xclip -o -selection clipboard |`) on Linux.
 
 It checks the session with one request to My flights and saves it for your eyes only (in `~/.config/xcontest-backup/` on Linux, `~/Library/Application Support/xcontest-backup/` on macOS, `%APPDATA%\xcontest-backup\` on Windows). The copy holds your login, not your password: don't share it. When XContest ends the session, the tool says so; paste a fresh one.
 

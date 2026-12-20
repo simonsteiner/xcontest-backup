@@ -8,7 +8,7 @@
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, posix, win32 } from 'node:path';
 
-import { parsePaste } from './paste.ts';
+import { parsePaste, pastedUrls } from './paste.ts';
 
 export interface Session {
   cookie: string;
@@ -84,9 +84,15 @@ export async function deleteSession(dir: string): Promise<boolean> {
  * somewhere else never go to XContest.
  */
 export function sessionFromPaste(text: string, now: Date = new Date()): Session {
-  const host = pastedHost(text);
-  if (host && !/(^|\.)xcontest\.org$/.test(host)) {
-    throw new Error(`that request went to ${host}; copy one to www.xcontest.org`);
+  const urls = pastedUrls(text);
+  if (urls) {
+    if (!urls.length) {
+      throw new Error('that cURL copy names no address; copy a request to www.xcontest.org');
+    }
+    const other = urls.map(hostOf).find((host) => !/(^|\.)xcontest\.org$/.test(host));
+    if (other !== undefined) {
+      throw new Error(`that request went to ${other}; copy one to www.xcontest.org`);
+    }
   }
   const { cookie, userAgent } = parsePaste(text);
   if (!cookie) {
@@ -94,15 +100,24 @@ export function sessionFromPaste(text: string, now: Date = new Date()): Session 
       'no cookie in what was pasted; copy a request to www.xcontest.org "as cURL", logged in',
     );
   }
+  // A line the terminal cut short leaves a quote open, and the cookie runs on
+  // into the next line. Fetch would refuse it with the whole cookie in its error.
+  if (hasControl(cookie) || (userAgent !== undefined && hasControl(userAgent))) {
+    throw new Error(
+      'the cookie or User-Agent in that paste has a line break in it, so the paste was cut short; pipe it in instead (see the README)',
+    );
+  }
   return { cookie, userAgent, saved: now.toISOString() };
 }
 
-/** The host a pasted cURL command was for, if the paste is one. */
-export function pastedHost(text: string): string | undefined {
-  const url = /\bcurl(?:\.exe)?\s+\^?["']?(https?:\/\/[^\s"'^]+)/i.exec(text)?.[1];
+function hostOf(url: string): string {
   try {
-    return url ? new URL(url).hostname : undefined;
+    return new URL(url).hostname;
   } catch {
-    return undefined;
+    return 'an address that does not parse';
   }
+}
+
+function hasControl(value: string): boolean {
+  return [...value].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
 }

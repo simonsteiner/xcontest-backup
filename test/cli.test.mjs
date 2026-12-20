@@ -13,7 +13,6 @@ import {
   configDir,
   deleteSession,
   loadSession,
-  pastedHost,
   saveSession,
   sessionFromPaste,
 } from '../src/cli/session.ts';
@@ -221,10 +220,37 @@ test('sessionFromPaste: the cookie and User-Agent of a copy to xcontest.org, not
   );
   assert.throws(() => sessionFromPaste("curl 'https://www.xcontest.org/'"), /no cookie/);
   assert.equal(
-    pastedHost('curl ^"https://www.xcontest.org/world/^" ^\n -b ^"a=b^"'),
-    'www.xcontest.org',
+    sessionFromPaste('curl ^"https://www.xcontest.org/world/^" ^\n -b ^"a=b^"').cookie,
+    'a=b',
   );
-  assert.equal(pastedHost(COOKIE), undefined, 'a bare cookie names no host');
+  assert.equal(sessionFromPaste(COOKIE).cookie, COOKIE, 'a bare cookie names no host');
+});
+
+test('sessionFromPaste: a copy to another host is refused wherever its address sits', () => {
+  for (const paste of [
+    "curl -X GET 'https://evil.example/' -b 'a=b'",
+    "curl --location 'https://evil.example/' -H 'cookie: a=b'",
+    "curl $'https://evil.example/' -b 'a=b'",
+    "curl -H 'origin: https://www.xcontest.org' 'https://evil.example/' -b 'a=b'",
+  ]) {
+    assert.throws(() => sessionFromPaste(paste), /went to evil\.example/, paste);
+  }
+  assert.throws(() => sessionFromPaste("curl -b 'a=b'"), /names no address/);
+  assert.equal(
+    sessionFromPaste(
+      "curl 'https://www.xcontest.org/' -H 'referer: https://www.google.com/' -b 'a=b'",
+    ).cookie,
+    'a=b',
+    'an address inside a header is not where the request went',
+  );
+});
+
+test('sessionFromPaste: a cookie cut short by the terminal is refused without showing it', () => {
+  const cut = `curl 'https://www.xcontest.org/' -b 'xc_session=SECRET; cf=xx\n  -H 'user-agent: ${UA}'`;
+  assert.throws(
+    () => sessionFromPaste(cut),
+    (err) => /line break/.test(err.message) && !err.message.includes('SECRET'),
+  );
 });
 
 test(

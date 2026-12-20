@@ -15,7 +15,7 @@ declare const __VERSION__: string | undefined;
 
 const stop = new AbortController();
 process.on('SIGINT', () => {
-  // The first Ctrl-C stops after the request in flight is cancelled; a second one quits.
+  // The first Ctrl-C cancels the request in flight and stops; a second one quits.
   if (stop.signal.aborted) process.exit(130);
   process.stderr.write('\nStopping…\n');
   stop.abort();
@@ -41,18 +41,30 @@ void run({
   process.exitCode = code;
 });
 
-/** Lines until an empty one after something was pasted: a cURL copy spans many lines. */
+/**
+ * Lines until an empty one after something was pasted: a cURL copy spans many
+ * lines. The terminal is in raw mode meanwhile (`terminal: true`), because in
+ * its usual line mode it cuts each line at 1024 bytes on macOS and 4096 on
+ * Linux, and Chrome puts every cookie on one line. Raw mode also turns Ctrl-C
+ * into a keypress, so it ends the wait here; no request is in flight yet.
+ */
 function pasteFromTerminal(): Promise<string> {
-  return new Promise((done) => {
+  return new Promise((done, failed) => {
     const lines: string[] = [];
-    const rl = createInterface({ input: process.stdin, terminal: false });
-    const finish = (): void => {
-      rl.close();
-      done(lines.join('\n'));
-    };
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stderr,
+      terminal: true,
+      historySize: 0,
+    });
     rl.on('line', (line) => {
-      if (line.trim() === '' && lines.some((l) => l.trim())) finish();
+      if (line.trim() === '' && lines.some((l) => l.trim())) rl.close();
       else lines.push(line);
+    });
+    rl.on('SIGINT', () => {
+      stop.abort();
+      failed(new DOMException('stopped while pasting', 'AbortError'));
+      rl.close();
     });
     rl.on('close', () => done(lines.join('\n')));
   });
