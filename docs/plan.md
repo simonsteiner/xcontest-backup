@@ -42,7 +42,7 @@ Core reads the season picker on my-flights (every season the account has, so no 
 - A panel in a shadow root (isolated from XContest's CSS) lists every season with checkboxes, all ticked, plus a "remove personal data" toggle once cleaning lands.
 - Saving: on Chromium, `showDirectoryPicker` writes all ZIPs into one folder and skips files already there, so a re-run resumes. Elsewhere each ZIP is a normal download (the browser asks once to allow multiple downloads).
 - Security: the script runs with the pilot's XContest session, so the hash pins the exact released file. Old versions stay published under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)); a new release means re-dragging the bookmark. The panel says when a newer version is out, from one cookieless request for `latest.json` on the install site ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)); otherwise the script talks only to xcontest.org.
-- Phones: bookmarklets work but are fiddly to install. Document it; a browser extension with the same panel is the fallback if it matters.
+- Phones: bookmarklets work but are fiddly to install, and Chrome on Android only runs one picked from the address bar's suggestions, not from the bookmarks list (found on 2026-12-20; the install page says so). XContest has no mobile layout, so a phone shows the page zoomed out; the panel undoes that zoom (`src/bookmarklet/fit.ts`). A browser extension with the same panel is the fallback if it matters.
 
 ### CLI
 
