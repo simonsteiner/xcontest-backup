@@ -22,8 +22,11 @@ import {
 
 /** GET with the pilot's session. The bookmarklet uses same-origin fetch; the CLI adds a cookie. */
 export type Get = (url: string) => Promise<Response>;
-/** Store one export under the given (already sanitized) file name. */
-export type Save = (name: string, bytes: Uint8Array) => Promise<void>;
+/**
+ * Store one export under the given (already sanitized) file name. The bytes
+ * own a plain ArrayBuffer, so a browser can write them without a copy.
+ */
+export type Save = (name: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
 
 export type ErrorCode =
   | 'not-logged-in'
