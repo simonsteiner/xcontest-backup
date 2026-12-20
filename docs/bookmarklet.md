@@ -62,6 +62,8 @@ The run on 2026-12-20, with v0.1.0 from the install page in a Chromium browser o
 
 ## On a phone
 
-On 2026-12-20, in Chrome on Android, the bookmark saved with its whole `javascript:` code, but opening it from the bookmarks list did nothing. Chrome on Android runs a bookmark's code only when it is picked from the address bar's suggestions (type its name there); the install page's phone steps now say so. Not yet tried: that way in, and Safari on iOS, where a bookmark runs from the bookmarks list.
+On 2026-12-20, in Chrome on Android, the bookmark saved with its whole `javascript:` code, but opening it from the bookmarks list did nothing. Chrome on Android runs a bookmark's code only when it is picked from the address bar's suggestions (type its name there); the install page's phone steps now say so.
+
+Run that way, v0.1.0 opened the panel on xcontest.org's home page and listed all 8 seasons. Chrome on Android has the folder picker (`browser: folder picker yes` in the report): 2027 saved into the chosen folder (8 files, 0.5 MB), and the pilot stopped the run during 2026. Not yet tried: Safari on iOS, where a bookmark runs from the bookmarks list and there is no folder picker.
 
 XContest has no mobile layout, so a phone shows its 980 px page at about 0.42, and the panel shrank with it: 14 px text read at 6 px. `fit.ts` reads `visualViewport` when the panel opens and, when the page is zoomed out, sets CSS `zoom` to undo it and places the panel 12 px inside the visible part. In Chrome's phone emulation (412 px wide, 2.625 dpr) on the fixture page, the panel came out 388 px wide on screen with 12 px margins and full-size text and buttons, and on a desktop window it is unchanged. Safari's `zoom` may place it differently: untested.
