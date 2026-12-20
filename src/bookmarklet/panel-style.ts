@@ -38,6 +38,12 @@ input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: var
 .status[data-tone='done'] { color: var(--accent); font-weight: 550; }
 .status[data-tone='error'] { color: var(--error); font-weight: 550; }
 .status[data-tone='busy'] { color: var(--ink); }
+.clean { margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
+.clean label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.clean .more { margin-left: 28px; }
+.clean .more p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.clean code { font-size: 12px; user-select: all; }
+.clean:disabled label { cursor: not-allowed; opacity: 0.55; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 button { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
   transition: background-color 150ms ease-out, color 150ms ease-out; }
