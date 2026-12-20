@@ -65,6 +65,8 @@ interface Row {
 export interface PanelOptions {
   /** The install page, where latest.json says which version is newest. */
   site: string;
+  /** The wait before each request; downloadSeasons' 1 to 3 s unless a test passes another. */
+  pause?: () => Promise<void>;
 }
 
 /** Open the panel, replacing one a previous click left open. */
@@ -75,11 +77,16 @@ export function openPanel(version: string, options: PanelOptions): void {
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${STYLE}</style>${TEMPLATE}`;
   document.body.append(host);
-  void panel(root, host, version);
+  void panel(root, host, version, options.pause);
   void offerUpdate(root, version, options.site);
 }
 
-async function panel(root: ShadowRoot, host: HTMLElement, version: string): Promise<void> {
+async function panel(
+  root: ShadowRoot,
+  host: HTMLElement,
+  version: string,
+  pause: PanelOptions['pause'],
+): Promise<void> {
   const $ = <T extends HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
   const lead = $('.lead');
   const list = $('ul');
@@ -231,6 +238,7 @@ async function panel(root: ShadowRoot, host: HTMLElement, version: string): Prom
             save: counting,
             saved,
             signal: stop.signal,
+            pause,
             onProgress: (p) => {
               if (p.type === 'start') {
                 current = picked[p.index];

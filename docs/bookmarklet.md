@@ -22,6 +22,10 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 
 Finished seasons are unticked as they complete, so "what is left" holds for plain downloads too.
 
+## Tests
+
+`test/panel.test.mjs` opens the panel in a [happy-dom](https://github.com/capricorn86/happy-dom) page on <https://www.xcontest.org> that answers with the fixture account: the season list, plain downloads, a refusal, a double-click, Stop, resuming into a fake folder, and the newer-version link. Only the native folder dialog and a real browser's download prompt are left to the smoke run below.
+
 ## Smoke run without XContest
 
 ```bash
