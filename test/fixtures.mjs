@@ -60,7 +60,7 @@ export function zipBytes(size = 64) {
 
 /**
  * A real, openable ZIP of empty files: stored, so every CRC and size is 0.
- * For the fixture server, where a browser saves it and a pilot may open it.
+ * For counting entries; igc-fixtures.mjs makes exports with flights in them.
  */
 export function zipOf(names) {
   const enc = new TextEncoder();

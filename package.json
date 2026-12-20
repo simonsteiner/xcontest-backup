@@ -31,5 +31,8 @@
     "prettier": "^3.10.3",
     "rumdl": "^0.4.1",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
   }
 }

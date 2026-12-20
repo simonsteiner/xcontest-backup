@@ -147,12 +147,26 @@ test('exportLink: a flight detail link is never the season export', () => {
 });
 
 test('exportName: season and pilot of a saved export, by the names we and XContest give', () => {
-  assert.deepEqual(exportName(`igc.${PILOT}.world2025.zip`), { year: '2025', pilot: PILOT });
+  assert.deepEqual(exportName(`igc.${PILOT}.world2025.zip`), {
+    year: '2025',
+    pilot: PILOT,
+    clean: false,
+  });
   assert.deepEqual(exportName('IGC.example.Pilot.World2024.ZIP'), {
     year: '2024',
     pilot: 'example.Pilot',
+    clean: false,
   });
-  assert.deepEqual(exportName('xcontest-2023.zip'), { year: '2023', pilot: undefined });
+  assert.deepEqual(exportName('xcontest-2023.zip'), {
+    year: '2023',
+    pilot: undefined,
+    clean: false,
+  });
+  assert.deepEqual(exportName('xcontest-2023-clean.zip'), {
+    year: '2023',
+    pilot: undefined,
+    clean: true,
+  });
   assert.equal(exportName('igc.x.cz2025.zip'), undefined, 'another league is not this export');
   assert.equal(exportName('holiday-2025.zip'), undefined);
   assert.equal(exportName(DEFAULT_NAME), undefined);
