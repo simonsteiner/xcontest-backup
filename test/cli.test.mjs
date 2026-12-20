@@ -3,11 +3,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { parse } from '../src/cli/args.ts';
+import { saveInto } from '../src/cli/folder.ts';
 import { myFlights, run } from '../src/cli/main.ts';
 import {
   configDir,
@@ -24,6 +25,7 @@ import {
   myFlightsPage,
   respond,
   seasonPath,
+  zipBytes,
 } from './fixtures.mjs';
 
 const YEARS = ['2026', '2025', '2024'];
@@ -85,6 +87,11 @@ test('download: every season into the folder, with the cookie and the browser Us
   assert.match(stdout, /^Done: 3 saved\.$/m);
   assert.ok(asked.every((a) => a.headers['user-agent'] === UA));
   assert.equal(asked.length, 1 + 3 * 2, 'my-flights, then a page and an export a season');
+  assert.deepEqual(
+    new Uint8Array(await readFile(join(cwd, `igc.${PILOT}.world2025.zip`))),
+    zipBytes(),
+    'the export as XContest sent it',
+  );
 });
 
 test('download: the session goes to XContest only, whatever link the page has', async () => {
@@ -224,6 +231,15 @@ test('a stop in the middle leaves no half-written file that would pass for a sea
   assert.equal(code, 130);
   assert.match(stderr.join('\n'), /^Stopped\. Run it again to fetch the rest\.$/m);
   assert.deepEqual(await readdir(cwd), [`igc.${PILOT}.world2026.zip`]);
+});
+
+test('saveInto: a write that fails leaves neither the file nor its .part', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'xcb-out-'));
+  // A folder where the ZIP should go: the write succeeds, the rename onto it fails.
+  await mkdir(join(dir, 'season.zip', 'in-the-way'), { recursive: true });
+  await assert.rejects(saveInto(dir)('season.zip', zipBytes()));
+  assert.deepEqual(await readdir(dir), ['season.zip']);
+  assert.deepEqual(await readdir(join(dir, 'season.zip')), ['in-the-way']);
 });
 
 test('sessionFromPaste: the cookie and User-Agent of a copy to xcontest.org, nothing else', () => {
