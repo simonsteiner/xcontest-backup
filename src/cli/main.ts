@@ -19,7 +19,8 @@ import {
 import { probe } from '../core/probe.ts';
 import { formatProbe, formatSize, pilotNames, redact } from '../core/report.ts';
 import { MY_FLIGHTS, zipEntries } from '../core/xcontest.ts';
-import { USAGE, parse } from './args.ts';
+import { USAGE, parse, type Args } from './args.ts';
+import { contributorId } from './contributor.ts';
 import { savedIn, saveInto } from './folder.ts';
 import {
   configDir,
@@ -57,6 +58,9 @@ export const PASTE_HELP = `To give xcontest-backup your session:
      ("Copy as cURL (bash)" or "(cmd)" on Windows; Safari: "Copy as cURL").
   4. Paste it here and press Enter on an empty line.
 It holds your login, not your password: keep it to yourself.`;
+
+export const CLEAN_NOTE =
+  'Removing personal data from every flight; the track stays whole. The result is pseudonymous, not anonymous: each flight can still be matched to its public XContest flight by its date and track.';
 
 /** Runs one command; the exit code. */
 export async function run(io: Io): Promise<number> {
@@ -96,14 +100,19 @@ export async function run(io: Io): Promise<number> {
         return 0;
       }
       case 'download':
-        return await download(io, dir, args.years, resolve(io.cwd, args.out ?? '.'));
+        return await download(io, dir, args, resolve(io.cwd, args.out ?? '.'));
     }
   } catch (err) {
     return fail(io, err, args.command === 'download');
   }
 }
 
-async function download(io: Io, dir: string, years: string[], out: string): Promise<number> {
+async function download(
+  io: Io,
+  dir: string,
+  { years, clean }: Pick<Args, 'years' | 'clean'>,
+  out: string,
+): Promise<number> {
   const { session, pasted } = await sessionToUse(io, dir);
   const get = getWith(session, io);
   const all = await listSeasons(get, myFlights(io.env));
@@ -114,6 +123,15 @@ async function download(io: Io, dir: string, years: string[], out: string): Prom
   io.out(
     `${seasons.length} of ${all.length} seasons, into ${out}. One request at a time with a short pause; Ctrl-C stops.`,
   );
+  const cleaning = clean
+    ? { contributor: await contributorId(dir), tool: `xcontest-backup ${io.version}` }
+    : undefined;
+  if (cleaning) {
+    io.out(CLEAN_NOTE);
+    io.out(
+      `Contributor ID ${cleaning.contributor}, in each manifest.json: it lets whoever you share the files with delete them on request, and names no one.`,
+    );
+  }
   const files = new Map<string, number | undefined>();
   const save = saveInto(out);
   const results = await downloadSeasons(seasons, {
@@ -125,6 +143,7 @@ async function download(io: Io, dir: string, years: string[], out: string): Prom
     saved,
     signal: io.signal,
     pause: io.pause,
+    clean: cleaning,
     onProgress: (p) => {
       if (p.type === 'done') io.out(line(p.result, files));
     },
