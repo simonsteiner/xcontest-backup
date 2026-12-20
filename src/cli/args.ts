@@ -1,4 +1,4 @@
-/** The command line: `xcontest-backup [command] [--year YYYY ...] [--out DIR]`. */
+/** The command line: `xcontest-backup [command] [--year YYYY ...] [--out DIR] [--clean]`. */
 
 import { parseArgs } from 'node:util';
 
@@ -9,6 +9,8 @@ export interface Args {
   /** Seasons asked for with --year; empty means every season. */
   years: string[];
   out: string | undefined;
+  /** Remove personal data before saving (--clean). */
+  clean: boolean;
 }
 
 const COMMANDS: readonly Command[] = ['download', 'session', 'probe', 'logout', 'help'];
@@ -29,6 +31,10 @@ Commands:
 Options:
   --year YYYY          only this season; repeat it, or give 2024,2025
   --out DIR            where the ZIPs go (default: the current folder)
+  --clean              remove personal data from every flight: pilot,
+                       co-pilot, competition ID, glider registration, site,
+                       logger serial, comments, task and signature; the
+                       track stays whole. Saved as xcontest-<year>-clean.zip
   -h, --help           this help
   -v, --version        the version
 `;
@@ -44,6 +50,7 @@ export function parse(argv: readonly string[]): Args | { error: string } {
       options: {
         year: { type: 'string', multiple: true },
         out: { type: 'string' },
+        clean: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -56,11 +63,13 @@ export function parse(argv: readonly string[]): Args | { error: string } {
   const bad = years.find((y) => !/^20\d{2}$/.test(y));
   if (bad !== undefined) return { error: `--year takes a season such as 2025, not "${bad}"` };
 
-  if (values.help) return { command: 'help', years, out: values.out };
-  if (values.version) return { command: 'version', years, out: values.out };
+  const parsed = { years, out: values.out, clean: !!values.clean };
+
+  if (values.help) return { command: 'help', ...parsed };
+  if (values.version) return { command: 'version', ...parsed };
   if (positionals.length > 1)
     return { error: `one command at a time, not "${positionals.join(' ')}"` };
   const command = (positionals[0] ?? 'download') as Command;
   if (!COMMANDS.includes(command)) return { error: `no command "${command}"` };
-  return { command, years, out: values.out };
+  return { command, ...parsed };
 }

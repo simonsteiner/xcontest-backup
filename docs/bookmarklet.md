@@ -8,6 +8,7 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 - **backup.js** (`src/bookmarklet/backup.ts`) refuses to run off xcontest.org, while another click is at work, or after a refusal, and otherwise opens the panel.
 - **The panel** (`src/bookmarklet/panel.ts`) sits in a shadow root. One request to the current season's my-flights lists every season, all ticked. One button downloads the ticked ones through `downloadSeasons`: one request at a time, a 1 to 3 s pause before each, a stop at the first refusal.
 - **Saving** (`src/bookmarklet/save.ts`): on Chromium the pilot picks a folder once and every ZIP is written there. A past season whose export is already in the folder is skipped without a request, so a second click resumes. The current season is always fetched again, and so is a past season whose file was written before the season closed (on 1 November of its year: a World XContest season runs 1 October to 30 September and takes claims for 14 days after a flight, `seasonClosed`), since it may lack the last flights. An empty file, which an unfinished write leaves, doesn't count, nor does another pilot's export in a shared folder: once the run has saved one export it knows the pilot's login from the name, and before that a saved export counts only if every export in the folder names the same login (`doneAlready`). Elsewhere, or with "Save as downloads instead", each ZIP is a normal download, and a season counts as sent to the browser, which may still block it.
+- **Remove personal data** (`src/bookmarklet/clean-options.ts`), off until ticked. Ticking it shows what goes, that the result is pseudonymous, and the contributor ID this browser keeps in its storage for xcontest.org. A ticked run cleans each export in `downloadSeasons` before saving it as `xcontest-<year>-clean.zip` with a `manifest.json` ([ADR 0005](adr/0005-what-cleaning-removes.md)), and only such a file in the folder counts as done for it. "Copy report" says `clean: on` and leaves the ID out.
 - **Newer version**: the panel asks the install site for `latest.json` (`src/bookmarklet/version.ts`), without cookies, and links to the install page when a newer version is out ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)). `LATEST=0.2.0 npm run serve:fixtures` fakes one.
 - **Copy report** copies a redacted report (the probe of my-flights and a line per season) for a bug report.
 
@@ -32,7 +33,7 @@ Finished seasons are unticked as they complete, so "what is left" holds for plai
 npm run serve:fixtures                  # or FAIL=2025:429 npm run serve:fixtures
 ```
 
-The server builds the site in memory with a bookmark that loads `backup.js` from localhost. It serves the invented account from `test/fixtures.mjs` (2026, 2025 and 2023 with three empty IGC files each, 2024 with nothing to export) and the install page at <http://localhost:8787/site/>. Drag the bookmark from there, open <http://localhost:8787/world/en/my-flights/> and click it.
+The server builds the site in memory with a bookmark that loads `backup.js` from localhost. It serves the invented account from `test/fixtures.mjs` (2026, 2025 and 2023 with three invented flights each, personal data included, from `test/igc-fixtures.mjs`; 2024 with nothing to export) and the install page at <http://localhost:8787/site/>. Drag the bookmark from there, open <http://localhost:8787/world/en/my-flights/> and click it.
 
 The run in Chrome on 2026-12-19, with the folder picker pointed at the origin's private file system (the native dialog can't be driven by a script):
 
@@ -41,6 +42,8 @@ The run in Chrome on 2026-12-19, with the folder picker pointed at the origin's 
 - With a 2025 export placed in the folder, Download again: 2025 "already in the folder" with no request for it, 2024 "nothing to export", 2023 saved. Requests went out 1.5 to 2.5 s apart.
 - With `FAIL=2025:429` and "Save as downloads instead": 2026 saved as a download, then the 429 stopped the run with the button off, and a second click on the bookmark only raised the alert.
 - The install page at 375 px wide, in dark mode, had no horizontal scroll.
+
+With "Remove personal data" ticked, in Chrome on 2026-12-20 (0.3.0 from a local build): the note showed a contributor ID, kept in the page's storage, and "Save as downloads instead" sent `xcontest-2026-clean.zip`, `xcontest-2025-clean.zip` and `xcontest-2023-clean.zip`, each with 3 flights named like `2026-07-01.12-30-00.e3ce161c3008.igc` and a `manifest.json`.
 
 ## The maintainer's run on XContest
 
@@ -51,6 +54,7 @@ After the first release, or against a local build:
 3. Download into a new folder. Every season with flights should save as `igc.<pilot>.world<year>.zip` and open.
 4. Click Download again with every season ticked: past seasons say "already in the folder", and only the current one is fetched. (The season before the current one is fetched again if its file was saved before that season closed.)
 5. Note any refusal or surprise, and paste "Copy report" (it is redacted) into the PR or an issue.
+6. Tick "Remove personal data" and download one season into another folder. Its `xcontest-<year>-clean.zip` should open, every flight in a viewer with its whole track and no name in the headers, and its `manifest.json` should carry the contributor ID the panel showed.
 
 The run on 2026-12-20, with v0.1.0 from the install page in a Chromium browser on Windows, steps 1 to 3 and 5:
 

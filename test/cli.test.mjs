@@ -8,6 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { parse } from '../src/cli/args.ts';
+import { unzipSync } from 'fflate';
+
+import { contributorId } from '../src/cli/contributor.ts';
 import { saveInto } from '../src/cli/folder.ts';
 import { myFlights, run } from '../src/cli/main.ts';
 import {
@@ -27,6 +30,7 @@ import {
   seasonPath,
   zipBytes,
 } from './fixtures.mjs';
+import { exportZip } from './igc-fixtures.mjs';
 
 const YEARS = ['2026', '2025', '2024'];
 const COOKIE = 'xc_session=fixture-session-id';
@@ -317,17 +321,57 @@ test('configDir: the per-user config folder of each OS', () => {
 });
 
 test('parse: commands, --year in either form, and what is wrong', () => {
-  assert.deepEqual(parse([]), { command: 'download', years: [], out: undefined });
+  assert.deepEqual(parse([]), {
+    command: 'download',
+    years: [],
+    out: undefined,
+    clean: false,
+  });
   assert.deepEqual(parse(['--year', '2024,2025', '--year', '2026', '--out', 'x']), {
     command: 'download',
     years: ['2024', '2025', '2026'],
     out: 'x',
+    clean: false,
   });
   assert.equal(parse(['logout']).command, 'logout');
   assert.equal(parse(['-v']).command, 'version');
   assert.match(parse(['--year', '25']).error, /not "25"/);
   assert.match(parse(['frobnicate']).error, /no command "frobnicate"/);
   assert.match(parse(['--colour']).error, /--colour/);
+});
+
+test('parse: --clean, and nothing more to choose', () => {
+  assert.equal(parse(['--clean']).clean, true);
+  assert.match(parse(['--clean-radius', '500']).error, /--clean-radius/);
+});
+
+test('download --clean: cleaned seasons, said to be pseudonymous, with one contributor ID', async () => {
+  const routes = account(YEARS, { zip: () => exportZip() });
+  const { code, stdout, cwd, config } = await cli(['--clean', '--year', '2025'], { routes });
+  assert.equal(code, 0);
+  assert.match(stdout, /pseudonymous, not anonymous/);
+  assert.match(stdout, /^2025  saved xcontest-2025-clean\.zip, 2 flights, /m);
+  const files = unzipSync(await readFile(join(cwd, 'xcontest-2025-clean.zip')));
+  for (const file of Object.values(files)) {
+    assert.ok(!new TextDecoder().decode(file).includes(PILOT));
+  }
+  const id = (await readFile(join(config, 'contributor-id'), 'utf8')).trim();
+  assert.match(stdout, new RegExp(`Contributor ID ${id}`));
+  const manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']));
+  assert.equal(manifest.contributor, id);
+  assert.match(manifest.tool, /^xcontest-backup /);
+  if (process.platform !== 'win32') {
+    assert.equal((await stat(join(config, 'contributor-id'))).mode & 0o777, 0o600);
+  }
+});
+
+test('contributorId: made once, then the same on every run; a damaged file gets a new one', async () => {
+  const dir = join(await mkdtemp(join(tmpdir(), 'xcb-config-')), 'new');
+  const id = await contributorId(dir);
+  assert.match(id, /^[0-9a-f]{16}$/);
+  assert.equal(await contributorId(dir), id);
+  await writeFile(join(dir, 'contributor-id'), 'not an id\n');
+  assert.notEqual(await contributorId(dir), id);
 });
 
 test('myFlights: XContest, or the fixture server on localhost and nowhere else', () => {

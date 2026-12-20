@@ -172,21 +172,35 @@ export function filename(
 export interface ExportName {
   /** The season, "2025". */
   year: string;
-  /** The XContest login the server put in the name, or undefined in our fallback name. */
+  /** The XContest login the server put in the name, or undefined in our own names. */
   pilot: string | undefined;
+  /** Whether it is a cleaned export, `xcontest-2026-clean.zip` (src/core/clean.ts). */
+  clean: boolean;
 }
 
 /**
  * The season and pilot of a saved export, read off its file name, or
  * undefined when the name is not one ours or XContest's: the server's
- * `igc.<pilot>.world2026.zip`, or our fallback `xcontest-2026.zip`. Used to
- * skip seasons a folder already holds.
+ * `igc.<pilot>.world2026.zip`, our fallback `xcontest-2026.zip`, or a
+ * cleaned `xcontest-2026-clean.zip`. Used to skip seasons a folder already
+ * holds.
  */
 export function exportName(name: string): ExportName | undefined {
   const server = /^igc\.(.+)\.world(20\d{2})\.zip$/i.exec(name);
-  if (server?.[1] && server[2]) return { year: server[2], pilot: server[1] };
-  const ours = /^xcontest-(20\d{2})\.zip$/i.exec(name)?.[1];
-  return ours ? { year: ours, pilot: undefined } : undefined;
+  if (server?.[1] && server[2]) return { year: server[2], pilot: server[1], clean: false };
+  const ours = /^xcontest-(20\d{2})(-clean)?\.zip$/i.exec(name);
+  return ours?.[1] ? { year: ours[1], pilot: undefined, clean: !!ours[2] } : undefined;
+}
+
+/**
+ * When a flight in an export was flown, read off its entry's name:
+ * XContest names them `<login>.<YYYY-MM-DD>.<HH-MM-SS>.igc` (seen in a real
+ * export on 2026-12-20). Undefined for a name without both, so a cleaned
+ * flight is then named by its content alone.
+ */
+export function flightTime(entry: string): { date: string; time: string } | undefined {
+  const when = /(\d{4}-\d{2}-\d{2})[._ ](\d{2}-\d{2}-\d{2})/.exec(entry);
+  return when?.[1] && when[2] ? { date: when[1], time: when[2] } : undefined;
 }
 
 /**

@@ -6,6 +6,7 @@
  * Everything else, including when to stop, lives here once.
  */
 
+import { cleanExport, cleanName, type CleanOptions } from './clean.ts';
 import {
   MY_FLIGHTS,
   exportLink,
@@ -67,7 +68,8 @@ export function isRefusal(err: unknown): boolean {
 export type Selection = 'all' | 'current' | readonly string[];
 
 export type SeasonResult =
-  | { season: Season; status: 'saved'; name: string; size: number }
+  /** `flights` only for a cleaned export, whose ZIP also holds the manifest. */
+  | { season: Season; status: 'saved'; name: string; size: number; flights?: number }
   /** A past season whose export the destination already holds; no request was made. */
   | { season: Season; status: 'skipped'; name: string }
   /** No export link: a season without flights has nothing to export. */
@@ -104,6 +106,12 @@ export interface DownloadOptions {
    */
   pause?: () => Promise<void>;
   onProgress?: (progress: Progress) => void;
+  /**
+   * Remove the personal data from every flight before saving (clean.ts): the
+   * season is saved as `xcontest-<year>-clean.zip`, and only a cleaned export
+   * already saved counts as done. Undefined saves the export as it comes.
+   */
+  clean?: CleanOptions;
 }
 
 /**
@@ -161,7 +169,7 @@ export function pickSeasons(seasons: readonly Season[], which: Selection): Seaso
  */
 export async function downloadSeasons(
   seasons: readonly Season[],
-  { get, save, saved = [], signal, pause = politePause, onProgress }: DownloadOptions,
+  { get, save, saved = [], signal, pause = politePause, onProgress, clean }: DownloadOptions,
 ): Promise<SeasonResult[]> {
   const paced: Get = async (url) => {
     stopIfAborted(signal);
@@ -181,11 +189,15 @@ export async function downloadSeasons(
     onProgress?.({ type: 'start', season, index, total: seasons.length });
     const done =
       season.year !== undefined && !isCurrentSeason(season)
-        ? doneAlready(exports, season.year, pilot)
+        ? doneAlready(
+            exports.filter((e) => e.clean === !!clean),
+            season.year,
+            pilot,
+          )
         : undefined;
     const result: SeasonResult = done
       ? { season, status: 'skipped', name: done }
-      : await downloadSeason(season, paced, save);
+      : await downloadSeason(season, paced, save, clean);
     if (result.status === 'saved') pilot ??= exportName(result.name)?.pilot;
     results.push(result);
     onProgress?.({ type: 'done', result });
@@ -216,7 +228,12 @@ export function doneAlready(
   return exports.find((e) => e.year === year && ours(e))?.name;
 }
 
-async function downloadSeason(season: Season, get: Get, save: Save): Promise<SeasonResult> {
+async function downloadSeason(
+  season: Season,
+  get: Get,
+  save: Save,
+  clean: CleanOptions | undefined,
+): Promise<SeasonResult> {
   const label = season.year ? `the ${season.year} season` : 'the season';
   const page = await getPage(get, season.href, `${label} page`);
   if ('status' in page) return { season, status: 'failed', reason: `HTTP ${page.status}` };
@@ -228,13 +245,22 @@ async function downloadSeason(season: Season, get: Get, save: Save): Promise<Sea
   const res = await request(get, link.href, what);
   if (!res.ok) return { season, status: 'failed', reason: `HTTP ${res.status}` };
 
-  const bytes = new Uint8Array(await body(res.arrayBuffer(), what));
+  let bytes = new Uint8Array(await body(res.arrayBuffer(), what));
   if (!isZip(bytes)) {
     return { season, status: 'failed', reason: `not a ZIP (${bytes.length} bytes)` };
   }
 
   const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;
-  const name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
+  let name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
+  let flights: number | undefined;
+  if (clean) {
+    try {
+      ({ bytes, flights } = await cleanExport(bytes, clean, season.year));
+    } catch (err) {
+      return { season, status: 'failed', reason: `could not clean it: ${message(err)}` };
+    }
+    name = cleanName(season.year);
+  }
   try {
     await save(name, bytes);
   } catch (err) {
@@ -242,7 +268,13 @@ async function downloadSeason(season: Season, get: Get, save: Save): Promise<Sea
       cause: err,
     });
   }
-  return { season, status: 'saved', name, size: bytes.length };
+  return {
+    season,
+    status: 'saved',
+    name,
+    size: bytes.length,
+    ...(flights !== undefined && { flights }),
+  };
 }
 
 export interface Page {

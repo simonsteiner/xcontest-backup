@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 
 import { ORIGIN, PILOT, account, exportPath, respond } from './fixtures.mjs';
+import { exportZip } from './igc-fixtures.mjs';
 
 const NodeResponse = Response;
 GlobalRegistrator.register({ url: `${ORIGIN}/world/en/my-flights/` });
@@ -113,6 +114,36 @@ test('downloads every ticked season, unticks the finished ones and sums up', asy
   );
   assert.ok(!requests.some((url) => url.includes('/2023/')), 'unticked, never asked for');
   assert.equal(document.documentElement.dataset[BUSY], undefined, 'not busy afterwards');
+});
+
+test('Remove personal data saves cleaned seasons with the contributor ID this browser keeps', async () => {
+  localStorage.clear();
+  serve(account(['2026', '2025'], { zip: () => exportZip() }));
+  const { $, rows } = await open();
+  assert.equal($('.clean .more').hidden, true, 'the note shows once it is ticked');
+  $('.clean input[name="clean"]').click();
+  assert.equal($('.clean .more').hidden, false);
+  const id = $('.clean .contributor').textContent;
+  assert.match(id, /^[0-9a-f]{16}$/);
+  assert.equal(localStorage.getItem('xcontest-backup:contributor'), id, 'kept for the next run');
+
+  $('.go').click();
+  await until(finished($));
+  assert.deepEqual(downloads, ['xcontest-2026-clean.zip', 'xcontest-2025-clean.zip']);
+  for (const li of rows()) {
+    assert.match(li.querySelector('.status').textContent, /^sent to downloads, 2 flights, /);
+  }
+  assert.equal($('.clean').disabled, false, 'unlocked after the run');
+
+  let copied;
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: async (text) => void (copied = text) },
+  });
+  $('.copy').click();
+  await until(() => copied !== undefined);
+  assert.match(copied, /^clean: on$/m);
+  assert.ok(!copied.includes(id), 'the ID stays out of the report');
 });
 
 test('a refusal stops the run, turns the button off and marks the page', async () => {

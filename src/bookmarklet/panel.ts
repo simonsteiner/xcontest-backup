@@ -20,6 +20,7 @@ import {
 } from '../core/download.ts';
 import { probe } from '../core/probe.ts';
 import { isCurrentSeason, zipEntries, type Season } from '../core/xcontest.ts';
+import { CLEAN_FIELDSET, cleanChoice } from './clean-options.ts';
 import { BUSY, REFUSED } from './host.ts';
 import { fit } from './fit.ts';
 import { STYLE } from './panel-style.ts';
@@ -46,6 +47,7 @@ const TEMPLATE = `
   </header>
   <p class="lead" role="status">Reading your seasons from My flights…</p>
   <ul hidden></ul>
+  ${CLEAN_FIELDSET}
   <div class="actions" hidden>
     <button class="go" type="button"></button>
     <button class="alt" type="button" hidden>Save as downloads instead</button>
@@ -101,6 +103,7 @@ async function panel(
   const hint = $('.hint');
   const close = $<HTMLButtonElement>('.close');
   const copy = $<HTMLButtonElement>('.copy');
+  const choice = cleanChoice(root, version);
   $('.version').textContent = `v${version}`;
 
   const say = (text: string, tone?: 'error'): void => {
@@ -171,6 +174,7 @@ async function panel(
     alt.hidden = !folderPicker || !!running || !!folder;
     alt.disabled = go.disabled;
     for (const r of rows) r.box.disabled = !!running;
+    choice.lock(!!running);
   };
 
   // One request: my-flights, for the season list and the report.
@@ -200,6 +204,7 @@ async function panel(
     ? 'Your browser asks once for a folder and for permission to save in it. Seasons already in it are skipped, so running it again picks up where it stopped; the current season is always fetched fresh. One request at a time, with a short pause between them.'
     : 'Each season saves as a normal download, and your browser may ask once to allow several. One request at a time, with a short pause between them.';
   list.hidden = hint.hidden = copy.hidden = false;
+  choice.show();
   $('.actions').hidden = false;
   update();
 
@@ -210,6 +215,8 @@ async function panel(
     // run alongside this one, and Close and the bookmark wait for it.
     const stop = (running = new AbortController());
     update();
+    const clean = choice.read();
+    report.push(`clean: ${choice.describe()}`);
 
     const files = new Map<string, number | undefined>();
     const results: SeasonResult[] = [];
@@ -245,6 +252,7 @@ async function panel(
             saved,
             signal: stop.signal,
             pause,
+            clean,
             onProgress: (p) => {
               if (p.type === 'start') {
                 current = picked[p.index];

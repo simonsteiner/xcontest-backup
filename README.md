@@ -4,13 +4,13 @@ Download every season of your own [XContest](https://www.xcontest.org) flights a
 
 Unofficial: this project is not made by, affiliated with or endorsed by XContest.
 
-**Status:** the browser bookmark is out: get it from the [install page](https://simonsteiner.github.io/xcontest-backup/). The command-line tool comes with the next release. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data is new in 0.3.0. The plan is in [docs/plan.md](docs/plan.md).
 
 ## What it does
 
 - **In your browser:** a bookmark you click on XContest's My flights page. It lists every season you have and downloads each season's IGC export. Nothing to install, and you are already logged in.
 - **On your computer:** `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one. You log in in your own browser and paste one request copied from its developer tools, once per session ([why](docs/adr/0004-the-cli-takes-a-pasted-session.md)).
-- **Optionally remove personal data** (your name, glider registration, logger serial) before you share the files.
+- **Optionally remove personal data** (your name, glider registration, logger serial, comments) before you share the files ([below](#removing-personal-data)).
 
 ## What it does not do
 
@@ -18,6 +18,7 @@ Unofficial: this project is not made by, affiliated with or endorsed by XContest
 - **Only your own flights.** It fetches your My flights page and your season exports, the same files XContest's Export button gives you. It doesn't crawl other pilots, rankings or flight lists.
 - **No hammering.** One request at a time with a pause between them, and it stops at the first refusal instead of retrying.
 - **No tracking.** It talks to xcontest.org, plus one request without cookies to its own install site to see whether a newer version is out.
+- **No uploading.** Your flights go into files on your computer and nowhere else.
 
 Your flights are yours. XContest's terms of use still apply to how you use the site.
 
@@ -44,6 +45,7 @@ xcontest-backup session          # once per login: paste your session (below)
 xcontest-backup                  # every season into the current folder
 xcontest-backup --out ~/flights  # or into another folder
 xcontest-backup --year 2025      # one season; repeat --year, or 2024,2025
+xcontest-backup --clean          # remove personal data (below)
 xcontest-backup logout           # delete the saved session
 ```
 
@@ -63,6 +65,26 @@ The tool never logs in ([why](docs/adr/0004-the-cli-takes-a-pasted-session.md)).
 5. Run `xcontest-backup session`, paste, and press Enter on an empty line. Or hand it the clipboard straight away: `pbpaste | xcontest-backup session` on macOS, `Get-Clipboard | xcontest-backup session` in PowerShell, `wl-paste | xcontest-backup session` (or `xclip -o -selection clipboard |`) on Linux.
 
 It checks the session with one request to My flights and saves it for your eyes only (in `~/.config/xcontest-backup/` on Linux, `~/Library/Application Support/xcontest-backup/` on macOS, `%APPDATA%\xcontest-backup\` on Windows). The copy holds your login, not your password: don't share it. When XContest ends the session, the tool says so; paste a fresh one.
+
+## Removing personal data
+
+Off unless you ask for it: tick "Remove personal data" in the panel, or add `--clean`. Every flight then loses:
+
+- the pilot, co-pilot, competition ID, glider registration and site in its header (the labels stay, empty);
+- the logger's serial number (its maker stays);
+- comments, app IDs, the declared task and the security signature.
+
+The track stays whole, with its takeoff and landing, and so do the date, the glider and the logger make. Each flight is renamed after its date and content, as XContest's names start with your login, and the season saves as `xcontest-<year>-clean.zip` with a `manifest.json` that says what was removed and kept.
+
+The manifest also carries a contributor ID: a random number made once on your computer (the panel keeps one per browser) that names no one. Whoever you share the files with can use it to keep your flights together, and to delete them when you ask. The panel and `--clean` show it.
+
+**Before you share:** the result is pseudonymous, not anonymous. Anyone with the files can match a flight to your public XContest flight by its date and track, and a competition flight to its task. Once you have shared the files, you can't take them back. The tool sends nothing anywhere: you get ZIP files, and who gets them, and what they may do with them, is between you and them. The details are in [ADR 0005](docs/adr/0005-what-cleaning-removes.md).
+
+### Auf Deutsch
+
+"Remove personal data" im Panel oder `--clean` im Kommandozeilen-Tool entfernt aus jedem Flug: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers, Kommentare, die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Jede Saison wird als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt.
+
+Das Ergebnis ist pseudonym, nicht anonym: Wer die Dateien hat, kann jeden Flug anhand von Datum und Track deinem öffentlichen XContest-Flug zuordnen, und einen Wettkampfflug seiner Aufgabe. Einmal weitergegeben, kannst du die Dateien nicht zurückholen. Das Tool schickt nichts irgendwohin: Du bekommst ZIP-Dateien, und wem du sie gibst und was damit geschehen darf, machst du mit dem Empfänger aus.
 
 ## Development
 
