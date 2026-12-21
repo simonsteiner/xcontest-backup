@@ -119,7 +119,7 @@ docs/            bookmarklet.md, cli.md, release.md, plan/ (this plan and the tw
 
 ## Release
 
-- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, attach `backup.js` to the GitHub Release, deploy Pages with every release's `backup.js` put back under `v/` ([docs/release.md](../release.md)), and the three CLI executables with their `.sha256` on the same release.
+- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, attach `backup.js` to the GitHub Release, deploy Pages with every release's `backup.js` put back under `v/` ([docs/release.md](../release.md)), and attach the three CLI executables with their `.sha256` to the same release.
 - Workflows pin actions by SHA and grant the least permissions (Pages: `pages: write`, `id-token: write`; release: `contents: write`).
 
 ## Checkpoints
