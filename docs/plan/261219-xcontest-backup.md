@@ -82,7 +82,8 @@ Cleaning runs in core (`src/core/igc.ts`, `src/core/clean.ts`), so the bookmarkl
 
 | Piece | Becomes |
 |---|---|
-| The XContest download script: `seasonLinks`, `exportLinks`, `filename`, `sanitize`, `parsePaste`, the logged-in check, the ZIP magic check | `src/core/xcontest.ts`, with its existing tests |
+| The XContest download script: `seasonLinks`, `exportLinks`, `filename`, `sanitize`, the logged-in check, the ZIP magic check | `src/core/xcontest.ts`, with its existing tests |
+| The script's `parsePaste` | `src/cli/paste.ts`, as only the CLI reads a paste |
 | The ADR on manual login and Turnstile | `docs/adr/0001-a-person-logs-in.md` |
 | The IGC parser (`parseIgc`) | not needed: cleaning works line by line on the bytes ([ADR 0005](../adr/0005-what-cleaning-removes.md)) |
 | `sha256Hex` | not needed: `crypto.subtle` names the cleaned flights |
@@ -108,17 +109,17 @@ Cleaning runs in core (`src/core/igc.ts`, `src/core/clean.ts`), so the bookmarkl
 
 ```text
 src/core/        html.ts, xcontest.ts, download.ts, probe.ts, report.ts, igc.ts, clean.ts (isomorphic: no Node built-ins, enforced by oxlint and a type check without Node types)
-src/bookmarklet/ loader.ts, backup.ts, panel.ts, clean-options.ts, save.ts, report.ts, version.ts (browser only, same rule)
+src/bookmarklet/ loader.ts, backup.ts, host.ts, panel.ts, panel-style.ts, fit.ts, clean-options.ts, save.ts, report.ts, version.ts (browser only, same rule)
 scripts/         build.mjs (the site into _site/), build-cli.mjs (the executables into _build/), serve-fixtures.mjs (a local stand-in for XContest)
-src/cli/         paste.ts, session.ts, folder.ts, args.ts, main.ts, bin.ts
-site/            index.html (install page, how it works, privacy)
-test/            *.test.mjs, with HTML fixtures of my-flights and small IGC samples
-docs/            plan.md, adr/
+src/cli/         paste.ts, session.ts, contributor.ts, folder.ts, args.ts, main.ts, bin.ts
+site/            index.html and de/index.html (install page, how it works, privacy), style.css
+test/            *.test.mjs, with hand-written my-flights fixtures (fixtures.mjs) and invented IGC flights (igc-fixtures.mjs)
+docs/            bookmarklet.md, cli.md, release.md, plan/ (this plan and the two spike records), adr/
 ```
 
 ## Release
 
-- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, attach `backup.js` to the GitHub Release, deploy Pages with every release's `backup.js` put back under `v/` ([docs/release.md](../release.md)). Checkpoint 5 adds the three binaries to the same release.
+- A `v*` tag runs one workflow: test, build the bookmarklet, compute its SRI hash, render the install page with that hash, attach `backup.js` to the GitHub Release, deploy Pages with every release's `backup.js` put back under `v/` ([docs/release.md](../release.md)), and the three CLI executables with their `.sha256` on the same release.
 - Workflows pin actions by SHA and grant the least permissions (Pages: `pages: write`, `id-token: write`; release: `contents: write`).
 
 ## Checkpoints

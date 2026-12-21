@@ -1,4 +1,4 @@
-# Releasing the bookmarklet
+# Releasing the bookmarklet and the CLI
 
 A `v*` tag runs [`.github/workflows/release.yml`](../.github/workflows/release.yml): lint, type check, tests and build, the CLI executables for Linux, macOS and Windows ([cli.md](cli.md#the-executables)), then `backup.js` and the executables with their `.sha256` on the tag's GitHub Release, then a GitHub Pages deploy with the install page, `latest.json` and every release's `backup.js` under `v/<version>/` ([ADR 0002](adr/0002-old-versions-live-on-releases.md)).
 
