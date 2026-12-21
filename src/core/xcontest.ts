@@ -87,11 +87,15 @@ export function exportLinks(html: string, base: string): ExportLink[] {
     if (/\bdownload\b/.test(hay)) score += 1;
     // A flight detail page is one track, not the season.
     if (/detail:/.test(hay)) score -= 3;
-
     found.push({ href, text: text(inner), score });
   }
 
-  return found.sort((a, b) => b.score - a.score);
+  // On a tie, the link labelled just IGC first: that is the season export a
+  // real page showed. Some accounts also see an ALL IGC beside it, which scores
+  // the same; nobody has checked what it holds (every season in one archive?),
+  // so the checked one wins whichever comes first on the page.
+  const plain = (l: ExportLink): number => (/^igc$/i.test(l.text) ? 1 : 0);
+  return found.sort((a, b) => b.score - a.score || plain(b) - plain(a));
 }
 
 /**

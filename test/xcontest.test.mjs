@@ -41,6 +41,14 @@ test('exportLinks: a ZIP link still outranks one named only IGC', () => {
   );
 });
 
+test('exportLink: the plain IGC export beats an ALL IGC beside it, in either order', () => {
+  const igc = `<a href="/util/export/igc/?token=a">IGC</a>`;
+  const all = `<a href="/util/export/igc/?token=b&amp;all=1">ALL IGC</a>`;
+  for (const html of [`${igc} | ${all}`, `${all} | ${igc}`]) {
+    assert.equal(exportLink(html, BASE)?.text, 'IGC');
+  }
+});
+
 test('exportLinks: resolves relative hrefs and decodes entities', () => {
   const html = `<a href="?do=igcZip&amp;year=2026" title="IGC archive">export</a>`;
   assert.equal(exportLinks(html, BASE)[0].href, `${BASE}?do=igcZip&year=2026`);
