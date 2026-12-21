@@ -109,15 +109,15 @@ function cleanHeader(line: Uint8Array): Uint8Array {
   const label = line.subarray(0, colon === -1 ? 5 : colon + 1);
   if (BLANKED.has(code)) return label;
 
-  const value = ascii(line.subarray(label.length));
   // Some loggers write an ID that stays the same on every flight as the
   // class; a class (`FAI-3`, `Sport`) has no run of six digits.
-  if (code === 'CCL' && /\d{6}/.test(value)) return label;
+  if (code === 'CCL' && /\d{6}/.test(ascii(line.subarray(label.length)))) return label;
 
   // Some loggers keep their serial in a header instead of the A record,
-  // `HFGPS:Aircotec,XC-Trainer SN:004711`: cut after `SN:`.
-  const serial = /\bSN:/i.exec(value);
-  return serial ? line.subarray(0, label.length + serial.index + 3) : line;
+  // `HFGPS:Aircotec,XC-Trainer SN:004711`: cut after `SN:`. Searched from
+  // after the code, not the first colon, as that colon can be the serial's.
+  const serial = /\bSN:/i.exec(ascii(line.subarray(5)));
+  return serial ? line.subarray(0, 5 + serial.index + 3) : line;
 }
 
 /** How many spaces, tabs and UTF-8 byte order marks start the line. */

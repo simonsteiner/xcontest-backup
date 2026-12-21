@@ -46,9 +46,17 @@ test('cleanIgc: a byte order mark does not keep the logger serial', () => {
 
 test('cleanIgc: a serial after SN: in a header goes, the rest of the header stays', () => {
   const out = lines(
-    cleanIgc('AXCT1\r\nHFGPSRECEIVER:Example,XC-Trainer SN:004711\r\nHFFTYFRTYPE:ASNTEST\r\n'),
+    cleanIgc(
+      'AXCT1\r\nHFGPSRECEIVER:Example,XC-Trainer SN:004711\r\nHFGPSRECEIVER Example SN:004711\r\nHFFTYFRTYPE:ASNTEST\r\n',
+    ),
   );
-  assert.deepEqual(out, ['AXCT000', 'HFGPSRECEIVER:Example,XC-Trainer SN:', 'HFFTYFRTYPE:ASNTEST']);
+  assert.deepEqual(out, [
+    'AXCT000',
+    'HFGPSRECEIVER:Example,XC-Trainer SN:',
+    // no colon before the serial's own
+    'HFGPSRECEIVER Example SN:',
+    'HFFTYFRTYPE:ASNTEST',
+  ]);
 });
 
 test('cleanIgc: a competition class holding an ID number loses it, a real class stays', () => {
