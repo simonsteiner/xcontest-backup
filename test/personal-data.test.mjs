@@ -11,8 +11,9 @@ test('personalData: exports, tracks, sessions and their folders', () => {
     'dist/spike.html',
     'backups/notes.txt',
     '.xcontest-backup/cookie',
+    'config/.xcontest-backup/cookie',
   ]);
-  assert.equal(found.length, 7);
+  assert.equal(found.length, 8);
   assert.match(found[0], /^flight\.igc: /);
 });
 

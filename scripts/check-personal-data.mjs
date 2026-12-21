@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url';
 const RULES = [
   [/\.(igc|zip)$/i, 'an IGC track or an export'],
   [/(^|\/)session\.json$/, 'a saved XContest session'],
-  [/^(dist|backups|\.xcontest-backup)\//, 'in a folder that holds exports or sessions'],
+  [/^(dist|backups)\//, 'in a folder that holds exports'],
+  // .gitignore ignores this one at any depth.
+  [/(^|\/)\.xcontest-backup\//, 'in a folder that holds sessions'],
 ];
 
 /** The staged paths that look like personal data, each with why. */
