@@ -1,8 +1,8 @@
 # CLI login spike (checkpoint 4)
 
-The gate in [plan.md](plan.md) before the CLI is built: does an XContest login pass in a browser window the tool started with a debugging port, while nothing is attached to it? If it does, the CLI picks up the session by itself. If Turnstile refuses that window, the CLI ships the "Copy as cURL" paste flow only ([ADR 0001](adr/0001-a-person-logs-in.md)).
+The gate in [the plan](261219-xcontest-backup.md) before the CLI is built: does an XContest login pass in a browser window the tool started with a debugging port, while nothing is attached to it? If it does, the CLI picks up the session by itself. If Turnstile refuses that window, the CLI ships the "Copy as cURL" paste flow only ([ADR 0001](../adr/0001-a-person-logs-in.md)).
 
-**Failed on 2026-12-20, and retired.** Cloudflare's check on the login form answered "Verification failed" in Chrome on Linux, so the CLI takes a pasted session only ([ADR 0004](adr/0004-the-cli-takes-a-pasted-session.md)). `src/cli/chrome.ts`, `scripts/login-spike.mjs` and their tests are gone; this page stays as the record. The code it describes is at commit `4aff3cf`.
+**Failed on 2026-12-20, and retired.** Cloudflare's check on the login form answered "Verification failed" in Chrome on Linux, so the CLI takes a pasted session only ([ADR 0004](../adr/0004-the-cli-takes-a-pasted-session.md)). `src/cli/chrome.ts`, `scripts/login-spike.mjs` and their tests are gone; this page stays as the record. The code it describes is at commit `4aff3cf`.
 
 ## What it does
 

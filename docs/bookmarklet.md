@@ -1,6 +1,6 @@
 # Bookmarklet (checkpoint 3)
 
-The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 spike](bookmarklet-spike.md).
+The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 spike](plan/261219-bookmarklet-spike.md).
 
 ## How it fits together
 

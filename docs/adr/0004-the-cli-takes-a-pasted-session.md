@@ -1,6 +1,6 @@
 # The CLI takes a pasted session
 
-The CLI needs the session cookie of a browser the pilot logged in to ([ADR 0001](0001-a-person-logs-in.md)). The plan was to open a browser window of its own with a debugging port, let the pilot log in there, and read the cookies afterwards. Checkpoint 4 tried that on 2026-12-20: XContest's Cloudflare Turnstile check answered "Verification failed" in that window, so the login never got through ([cli-login-spike.md](../cli-login-spike.md)). The CLI therefore takes the session the pilot pastes: a request to XContest copied "as cURL" from their everyday browser's DevTools, which carries the HttpOnly cookie and the matching User-Agent (`src/cli/paste.ts`).
+The CLI needs the session cookie of a browser the pilot logged in to ([ADR 0001](0001-a-person-logs-in.md)). The plan was to open a browser window of its own with a debugging port, let the pilot log in there, and read the cookies afterwards. Checkpoint 4 tried that on 2026-12-20: XContest's Cloudflare Turnstile check answered "Verification failed" in that window, so the login never got through ([cli-login-spike.md](../plan/261220-cli-login-spike.md)). The CLI therefore takes the session the pilot pastes: a request to XContest copied "as cURL" from their everyday browser's DevTools, which carries the HttpOnly cookie and the matching User-Agent (`src/cli/paste.ts`).
 
 ## Considered options
 
