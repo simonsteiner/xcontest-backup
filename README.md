@@ -4,7 +4,7 @@ Download every season of your own [XContest](https://www.xcontest.org) flights a
 
 Unofficial: this project is not made by, affiliated with or endorsed by XContest.
 
-**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/) ([auf Deutsch](https://simonsteiner.github.io/xcontest-backup/de/)), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data is new in 0.3.0; since 0.4.0 it saves a cleaned copy beside the original. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/) ([auf Deutsch](https://simonsteiner.github.io/xcontest-backup/de/)), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data is new in 0.3.0; since 0.4.0 it saves a cleaned copy beside the original. The plan is in [docs/plan/261219-xcontest-backup.md](docs/plan/261219-xcontest-backup.md).
 
 ## What it does
 

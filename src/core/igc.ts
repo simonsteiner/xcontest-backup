@@ -1,9 +1,10 @@
 /**
- * Personal data out of one IGC file, line by line (docs/plan.md, "Removing
- * personal data"; ADR 0005). The track, the date, the glider and the logger
- * make stay, so the file still opens in every viewer and is still worth
- * analysing; the result is pseudonymous, not anonymous, as a public XContest
- * flight can be matched by its date and track.
+ * Personal data out of one IGC file, line by line
+ * (docs/plan/261219-xcontest-backup.md, "Removing personal data"; ADR 0005).
+ * The track, the date, the glider and the logger make stay, so the file still
+ * opens in every viewer and is still worth analysing; the result is
+ * pseudonymous, not anonymous, as a public XContest flight can be matched by
+ * its date and track.
  */
 
 /**

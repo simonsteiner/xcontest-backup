@@ -1,6 +1,6 @@
 # xcontest-backup
 
-Unofficial tool that downloads every season of a pilot's own XContest flights as IGC files, from a bookmarklet (no install) or a CLI. Both share `src/core`, which takes the request (`get`) and the storage (`save`) as functions. The plan and checkpoints are in `docs/plan.md`; domain terms in `GLOSSARY.md`; decisions in `docs/adr/`.
+Unofficial tool that downloads every season of a pilot's own XContest flights as IGC files, from a bookmarklet (no install) or a CLI. Both share `src/core`, which takes the request (`get`) and the storage (`save`) as functions. The plan and checkpoints are in `docs/plan/261219-xcontest-backup.md`; domain terms in `GLOSSARY.md`; decisions in `docs/adr/`.
 
 ## Commands
 

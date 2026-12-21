@@ -1,6 +1,6 @@
 // An invented flight with something in every place the plan's table lists
-// as personal data (docs/plan.md, "Removing personal data"). Nothing here
-// comes from a real file.
+// as personal data (docs/plan/261219-xcontest-backup.md, "Removing personal
+// data"). Nothing here comes from a real file.
 
 import { zipSync } from 'fflate';
 
