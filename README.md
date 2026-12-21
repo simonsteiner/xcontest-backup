@@ -90,7 +90,12 @@ Das Ergebnis ist pseudonym, nicht anonym: Wer die Dateien hat, kann jeden Flug a
 
 ## Development
 
-See [AGENTS.md](AGENTS.md) for commands and conventions.
+- [AGENTS.md](AGENTS.md): commands, conventions and the rules every change keeps.
+- [docs/plan/261219-xcontest-backup.md](docs/plan/261219-xcontest-backup.md): goals, design and checkpoints.
+- [docs/bookmarklet.md](docs/bookmarklet.md) and [docs/cli.md](docs/cli.md): how each front end works, and how to try it against a stand-in for XContest.
+- [docs/release.md](docs/release.md): cutting a release.
+- [GLOSSARY.md](GLOSSARY.md): the words this project uses.
+- [docs/adr/](docs/adr/): decisions and their trade-offs.
 
 ## License
 
