@@ -61,6 +61,15 @@ test('formatResult: one report line per season', () => {
     formatResult({ season, status: 'saved', name: 'a.zip', size: 10 }, 3),
     '2025: saved a.zip, 10 bytes, 3 files inside',
   );
+  // A cleaned export's ZIP also holds its manifest, which isn't a flight.
+  assert.equal(
+    formatResult({ season, status: 'saved', name: 'a-clean.zip', size: 10, flights: 2 }, 3),
+    '2025: saved a-clean.zip, 10 bytes, 2 flights inside',
+  );
+  assert.equal(
+    formatResult({ season, status: 'saved', name: 'a.zip', size: 10 }, undefined),
+    '2025: saved a.zip, 10 bytes, no ZIP directory found',
+  );
   assert.equal(
     formatResult({ season, status: 'skipped', name: 'a.zip' }, undefined),
     '2025: skipped, already saved as a.zip',
