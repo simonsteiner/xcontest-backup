@@ -89,6 +89,34 @@ test('install page: the bookmark, the version, the hash and the not-affiliated l
   assert.doesNotMatch(page, /\{\{|ff7901/i, 'every placeholder filled, no XContest orange');
 });
 
+test('install page in German: the same bookmark, version and hash, and the not-affiliated line', () => {
+  const page = site.files.get('de/index.html');
+  assert.match(page, /<html lang="de">/);
+  assert.ok(page.includes(`href="${site.bookmark.replaceAll("'", '&#39;')}"`));
+  assert.ok(page.includes(site.integrity));
+  assert.match(page, /Version 9\.8\.7\./);
+  assert.match(page, /nicht von XContest gemacht, nicht mit XContest verbunden/);
+  assert.doesNotMatch(page, /\{\{|ff7901/i, 'every placeholder filled, no XContest orange');
+});
+
+test('install pages: each links the other and the shared stylesheet', () => {
+  const en = site.files.get('index.html');
+  const de = site.files.get('de/index.html');
+  assert.match(en, /<a href="de\/" hreflang="de" lang="de">Deutsch<\/a>/);
+  assert.match(de, /<a href="\.\.\/" hreflang="en" lang="en">English<\/a>/);
+  assert.match(en, /<link rel="stylesheet" href="style\.css" \/>/);
+  assert.match(de, /<link rel="stylesheet" href="\.\.\/style\.css" \/>/);
+  assert.match(site.files.get('style.css'), /--accent:/);
+  assert.doesNotMatch(en, /lang="de">(?!Deutsch)/, 'no German left on the English page');
+});
+
+test('install pages: hreflang alternates name both pages by their absolute URL', () => {
+  for (const page of [site.files.get('index.html'), site.files.get('de/index.html')]) {
+    assert.ok(page.includes(`<link rel="alternate" hreflang="en" href="${PAGES}" />`));
+    assert.ok(page.includes(`<link rel="alternate" hreflang="de" href="${PAGES}de/" />`));
+  }
+});
+
 test('latest.json: the version this site was built for, and backup.js asks the same site', () => {
   assert.deepEqual(JSON.parse(site.files.get('latest.json')), { version: '9.8.7' });
   assert.ok(backup.includes(JSON.stringify(PAGES)), 'the install page is the update link');

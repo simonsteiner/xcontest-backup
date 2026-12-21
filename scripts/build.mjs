@@ -1,5 +1,7 @@
 // Build the bookmarklet and its install page into _site/:
 //   index.html             the install page, with the bookmark to drag
+//   de/index.html          the same in German
+//   style.css              the styles both share
 //   v/<version>/backup.js  the script the bookmark loads, pinned by its SRI hash
 //   latest.json            the newest version, for the panel's newer-version link
 //
@@ -53,10 +55,16 @@ function escapeHtml(s) {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/** The install page in each language: where it is served, and its template under site/. */
+const PAGES_BY_LANGUAGE = [
+  ['index.html', 'site/index.html'],
+  ['de/index.html', 'site/de/index.html'],
+];
+
 /** Fill {{NAME}} placeholders; a missing value is a build error, not an empty string. */
-export function render(template, values) {
+export function render(template, values, from = 'site/index.html') {
   return template.replace(/\{\{(\w+)\}\}/g, (_, name) => {
-    if (!(name in values)) throw new Error(`site/index.html: no value for {{${name}}}`);
+    if (!(name in values)) throw new Error(`${from}: no value for {{${name}}}`);
     return escapeHtml(values[name]);
   });
 }
@@ -82,16 +90,25 @@ export async function buildSite({ base = PAGES, version = pkg.version, local = f
     __LOCAL__,
   });
   const bookmark = bookmarklet(loader);
-  const page = render(await readFile(root('site/index.html'), 'utf8'), {
+  const values = {
     BOOKMARK: bookmark,
     VERSION: version,
     INTEGRITY: hash,
     SCRIPT: script,
     SOURCE: `${REPO}/tree/v${version}`,
     REPO,
-  });
+    // hreflang alternates must be absolute URLs, or search engines ignore them.
+    SITE: site,
+  };
+  const pages = await Promise.all(
+    PAGES_BY_LANGUAGE.map(async ([path, from]) => [
+      path,
+      render(await readFile(root(from), 'utf8'), values, from),
+    ]),
+  );
   const files = new Map([
-    ['index.html', page],
+    ...pages,
+    ['style.css', await readFile(root('site/style.css'), 'utf8')],
     [`v/${version}/backup.js`, backup],
     ['latest.json', `${JSON.stringify({ version })}\n`],
   ]);

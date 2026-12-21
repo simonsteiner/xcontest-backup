@@ -4,7 +4,7 @@ Download every season of your own [XContest](https://www.xcontest.org) flights a
 
 Unofficial: this project is not made by, affiliated with or endorsed by XContest.
 
-**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data is new in 0.3.0. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** the browser bookmark and the command-line tool are out: the bookmark from the [install page](https://simonsteiner.github.io/xcontest-backup/) ([auf Deutsch](https://simonsteiner.github.io/xcontest-backup/de/)), the tool from the [latest release](https://github.com/simonsteiner/xcontest-backup/releases/latest). Removing personal data is new in 0.3.0; since 0.4.0 it saves a cleaned copy beside the original. The plan is in [docs/plan.md](docs/plan.md).
 
 ## What it does
 
@@ -81,6 +81,8 @@ The manifest also carries a contributor ID: a random number made once on your co
 **Before you share:** the result is pseudonymous, not anonymous. Anyone with the files can match a flight to your public XContest flight by its date and track, and a competition flight to its task. Once you have shared the files, you can't take them back. The tool sends nothing anywhere: you get ZIP files, and who gets them, and what they may do with them, is between you and them. The details are in [ADR 0005](docs/adr/0005-what-cleaning-removes.md).
 
 ### Auf Deutsch
+
+Die Installationsseite mit dem Lesezeichen gibt es auch [auf Deutsch](https://simonsteiner.github.io/xcontest-backup/de/).
 
 Mit "Also save a copy without personal data" im Panel oder `--clean` im Kommandozeilen-Tool wird jede Saison zusätzlich bereinigt gespeichert. Aus jedem Flug verschwinden dann: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers, Kommentare, die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Diese Kopie wird als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt. Der Export, wie XContest ihn schickt, bleibt als Backup daneben; weitergeben solltest du nur die `-clean`-ZIPs.
 
