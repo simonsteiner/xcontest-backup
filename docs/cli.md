@@ -8,7 +8,7 @@
 - **The session** (`src/cli/session.ts`): `parsePaste` (`src/cli/paste.ts`) takes the cookie and the User-Agent out of a "Copy as cURL" from Chrome (bash or cmd), Firefox or Safari. A copy of a request to any host but xcontest.org is refused, so no other site's cookies go to XContest. `session` checks it with one request to my-flights before saving it as `session.json`, mode 600, in a folder it creates with mode 700 (one that exists already keeps its mode): `~/.config/xcontest-backup/` (or `$XDG_CONFIG_HOME`), `~/Library/Application Support/xcontest-backup/`, `%APPDATA%\xcontest-backup\`, or `$XCONTEST_BACKUP_CONFIG`.
 - **Downloading** is `downloadSeasons` from `src/core`, as in the bookmarklet: one request at a time, a 1 to 3 s pause before each, a stop at the first refusal. `get` is plain `fetch` with the cookie and the browser's User-Agent. Without a saved session, a person at the terminal is asked to paste one (saved once my-flights answers logged in); a script is told to run `session`.
 - **The folder** (`src/cli/folder.ts`) is `--out`, or the current folder. Each ZIP is written as `<name>.part` and renamed when complete. Skipping works as in the bookmarklet's folder: a past season whose export is there, written after the season closed and naming the pilot's login, is skipped without a request.
-- **`--clean`** passes `clean` to `downloadSeasons`, which saves each season as `xcontest-<year>-clean.zip` with a `manifest.json` ([ADR 0005](adr/0005-what-cleaning-removes.md)). The contributor ID in it is made once and kept as `contributor-id` in the config folder (`src/cli/contributor.ts`); the run prints it, and says the result is pseudonymous, not anonymous.
+- **`--clean`** passes `clean` to `downloadSeasons`, which saves each season's export as it came and, beside it, `xcontest-<year>-clean.zip` with a `manifest.json` ([ADR 0005](adr/0005-what-cleaning-removes.md)). The contributor ID in it is made once and kept as `contributor-id` in the config folder (`src/cli/contributor.ts`); the run prints it, and says the result is pseudonymous, not anonymous.
 - **`probe`** prints the same redacted report as the panel's "Copy report" (`src/core/report.ts`).
 
 ## How a run ends
@@ -58,5 +58,5 @@ With the executable from a PR's `cli-<runner>` artifact, or the release:
 2. `xcontest-backup --out <new folder>`: every season with flights saved, as in the bookmarklet's run.
 3. Run it again: past seasons `already there`, only the current one fetched.
 4. `xcontest-backup probe`: no name or token in the report.
-5. `xcontest-backup --clean --year <a past season> --out <another folder>`: `xcontest-<year>-clean.zip`, every flight opening in a viewer with no name in its headers, and a `manifest.json` with the contributor ID the run printed.
+5. `xcontest-backup --clean --year <a past season> --out <another folder>`: the export as it came and `xcontest-<year>-clean.zip`, every flight opening in a viewer with no name in its headers, and a `manifest.json` with the contributor ID the run printed.
 6. On macOS and Windows, note what Gatekeeper or SmartScreen asked, and whether the README's steps got past it.

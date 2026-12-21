@@ -8,23 +8,30 @@ import { formatSize, savedCount } from '../core/report.ts';
 
 /**
  * A season's outcome in a few words, for its row in the panel. `files` counts
- * the ZIP's entries; a cleaned export says its flights instead. A plain download is only handed to the browser, which may still
+ * each saved ZIP's entries, by name; a cleaned export says its flights
+ * instead. A plain download is only handed to the browser, which may still
  * block it, so it isn't called saved.
  */
 export function rowStatus(
   result: SeasonResult,
-  files?: number,
+  files: ReadonlyMap<string, number | undefined> = new Map(),
   where: 'folder' | 'downloads' = 'folder',
 ): string {
   switch (result.status) {
     case 'saved':
-      return [
-        where === 'folder' ? 'saved' : 'sent to downloads',
-        savedCount(result, files),
-        formatSize(result.size),
-      ]
-        .filter(Boolean)
-        .join(', ');
+      return result.exports
+        .map((saved, i) => {
+          const verb = i ? '' : where === 'folder' ? 'saved' : 'sent to downloads';
+          const what = saved.flights === undefined ? '' : 'cleaned copy';
+          return [
+            [verb, what].filter(Boolean).join(' '),
+            savedCount(saved, files.get(saved.name)),
+            formatSize(saved.size),
+          ]
+            .filter(Boolean)
+            .join(', ');
+        })
+        .join('; ');
     case 'skipped':
       return 'already in the folder';
     case 'empty':

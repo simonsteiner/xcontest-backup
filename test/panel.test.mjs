@@ -129,9 +129,17 @@ test('Remove personal data saves cleaned seasons with the contributor ID this br
 
   $('.go').click();
   await until(finished($));
-  assert.deepEqual(downloads, ['xcontest-2026-clean.zip', 'xcontest-2025-clean.zip']);
+  assert.deepEqual(downloads, [
+    `igc.${PILOT}.world2026.zip`,
+    'xcontest-2026-clean.zip',
+    `igc.${PILOT}.world2025.zip`,
+    'xcontest-2025-clean.zip',
+  ]);
   for (const li of rows()) {
-    assert.match(li.querySelector('.status').textContent, /^sent to downloads, 2 flights, /);
+    assert.match(
+      li.querySelector('.status').textContent,
+      /^sent to downloads, 2 files, .+; cleaned copy, 2 flights, /,
+    );
   }
   assert.equal($('.clean').disabled, false, 'unlocked after the run');
 

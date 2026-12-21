@@ -57,42 +57,67 @@ test('formatProbe: a report with no pilot name once redacted', async () => {
 
 test('formatResult: one report line per season', () => {
   const season = { href: '', year: '2025', selected: false };
+  const saved = (...exports) => ({ season, status: 'saved', exports });
   assert.equal(
-    formatResult({ season, status: 'saved', name: 'a.zip', size: 10 }, 3),
+    formatResult(saved({ name: 'a.zip', size: 10 }), new Map([['a.zip', 3]])),
     '2025: saved a.zip, 10 bytes, 3 files inside',
   );
   // A cleaned export's ZIP also holds its manifest, which isn't a flight.
   assert.equal(
-    formatResult({ season, status: 'saved', name: 'a-clean.zip', size: 10, flights: 2 }, 3),
-    '2025: saved a-clean.zip, 10 bytes, 2 flights inside',
+    formatResult(
+      saved({ name: 'a.zip', size: 10 }, { name: 'a-clean.zip', size: 9, flights: 2 }),
+      new Map([
+        ['a.zip', 2],
+        ['a-clean.zip', 3],
+      ]),
+    ),
+    '2025: saved a.zip, 10 bytes, 2 files inside; a-clean.zip, 9 bytes, 2 flights inside',
   );
   assert.equal(
-    formatResult({ season, status: 'saved', name: 'a.zip', size: 10 }, undefined),
+    formatResult(saved({ name: 'a.zip', size: 10 }), new Map()),
     '2025: saved a.zip, 10 bytes, no ZIP directory found',
   );
   assert.equal(
-    formatResult({ season, status: 'skipped', name: 'a.zip' }, undefined),
-    '2025: skipped, already saved as a.zip',
+    formatResult({ season, status: 'skipped', names: ['a.zip', 'a-clean.zip'] }, new Map()),
+    '2025: skipped, already saved as a.zip and a-clean.zip',
   );
   assert.equal(
-    formatResult({ season, status: 'empty' }, undefined),
+    formatResult({ season, status: 'empty' }, new Map()),
     "2025: no export link on that season's page",
   );
   assert.equal(
-    formatResult({ season, status: 'failed', reason: 'HTTP 503' }, undefined),
+    formatResult({ season, status: 'failed', reason: 'HTTP 503' }, new Map()),
     '2025: failed, HTTP 503',
   );
 });
 
 test("rowStatus: a few words for the season's row in the panel", () => {
   const season = { href: '', year: '2025', selected: false };
-  const saved = { season, status: 'saved', name: 'a.zip', size: 15_900_000 };
-  assert.match(rowStatus(saved, 165), /^saved, 165 files, 15[.,]9 MB$/);
-  assert.match(rowStatus(saved, 1), /^saved, 1 file, /);
-  assert.match(rowStatus(saved, undefined), /^saved, 15[.,]9 MB$/);
-  assert.match(rowStatus(saved, 165, 'downloads'), /^sent to downloads, 165 files, /);
-  assert.match(rowStatus({ ...saved, size: 412 }, 3), /^saved, 3 files, 1 kB$/);
-  assert.equal(rowStatus({ season, status: 'skipped', name: 'a.zip' }), 'already in the folder');
+  const one = (size, files) => [
+    { season, status: 'saved', exports: [{ name: 'a.zip', size }] },
+    new Map([['a.zip', files]]),
+  ];
+  assert.match(rowStatus(...one(15_900_000, 165)), /^saved, 165 files, 15[.,]9 MB$/);
+  assert.match(rowStatus(...one(15_900_000, 1)), /^saved, 1 file, /);
+  assert.match(rowStatus(...one(15_900_000, undefined)), /^saved, 15[.,]9 MB$/);
+  assert.match(rowStatus(...one(15_900_000, 165), 'downloads'), /^sent to downloads, 165 files, /);
+  assert.match(rowStatus(...one(412, 3)), /^saved, 3 files, 1 kB$/);
+
+  const cleaned = { name: 'a-clean.zip', size: 412, flights: 2 };
+  const files = new Map([
+    ['a.zip', 2],
+    ['a-clean.zip', 3],
+  ]);
+  const both = { season, status: 'saved', exports: [{ name: 'a.zip', size: 412 }, cleaned] };
+  assert.equal(rowStatus(both, files), 'saved, 2 files, 1 kB; cleaned copy, 2 flights, 1 kB');
+  assert.equal(
+    rowStatus({ season, status: 'saved', exports: [cleaned] }, files),
+    'saved cleaned copy, 2 flights, 1 kB',
+    'the original was already in the folder',
+  );
+
+  const skipped = { season, status: 'skipped', names: ['a.zip'] };
+  assert.equal(rowStatus(skipped), 'already in the folder');
   assert.equal(rowStatus({ season, status: 'empty' }), 'nothing to export');
   assert.equal(rowStatus({ season, status: 'failed', reason: 'HTTP 503' }), 'failed: HTTP 503');
 });

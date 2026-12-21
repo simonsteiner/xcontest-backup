@@ -67,11 +67,19 @@ export function isRefusal(err: unknown): boolean {
 /** 'all', 'current', or season years such as ['2024', '2025']. */
 export type Selection = 'all' | 'current' | readonly string[];
 
+/** One file a season saved: its export as it came, or the cleaned export. */
+export interface SavedExport {
+  name: string;
+  size: number;
+  /** Only for a cleaned export, whose ZIP also holds the manifest. */
+  flights?: number;
+}
+
 export type SeasonResult =
-  /** `flights` only for a cleaned export, whose ZIP also holds the manifest. */
-  | { season: Season; status: 'saved'; name: string; size: number; flights?: number }
-  /** A past season whose export the destination already holds; no request was made. */
-  | { season: Season; status: 'skipped'; name: string }
+  /** The original first, then the cleaned export; only the ones the destination didn't hold. */
+  | { season: Season; status: 'saved'; exports: SavedExport[] }
+  /** A past season whose exports the destination already holds; no request was made. */
+  | { season: Season; status: 'skipped'; names: string[] }
   /** No export link: a season without flights has nothing to export. */
   | { season: Season; status: 'empty' }
   | { season: Season; status: 'failed'; reason: string };
@@ -107,9 +115,10 @@ export interface DownloadOptions {
   pause?: () => Promise<void>;
   onProgress?: (progress: Progress) => void;
   /**
-   * Remove the personal data from every flight before saving (clean.ts): the
-   * season is saved as `xcontest-<year>-clean.zip`, and only a cleaned export
-   * already saved counts as done. Undefined saves the export as it comes.
+   * Also save each season with the personal data out of every flight
+   * (clean.ts), as `xcontest-<year>-clean.zip` beside the export as it came.
+   * A past season is then done once both are saved, and only the one missing
+   * is saved again. Undefined saves the export as it comes, and nothing else.
    */
   clean?: CleanOptions;
 }
@@ -187,18 +196,26 @@ export async function downloadSeasons(
   const results: SeasonResult[] = [];
   for (const [index, season] of seasons.entries()) {
     onProgress?.({ type: 'start', season, index, total: seasons.length });
-    const done =
+    const done = (cleaned: boolean): string | undefined =>
       season.year !== undefined && !isCurrentSeason(season)
         ? doneAlready(
-            exports.filter((e) => e.clean === !!clean),
+            exports.filter((e) => e.clean === cleaned),
             season.year,
             pilot,
           )
         : undefined;
-    const result: SeasonResult = done
-      ? { season, status: 'skipped', name: done }
-      : await downloadSeason(season, paced, save, clean);
-    if (result.status === 'saved') pilot ??= exportName(result.name)?.pilot;
+    const original = done(false);
+    const cleaned = clean && done(true);
+    const result: SeasonResult =
+      original && (!clean || cleaned)
+        ? { season, status: 'skipped', names: cleaned ? [original, cleaned] : [original] }
+        : await downloadSeason(season, paced, save, {
+            original: !original,
+            clean: cleaned ? undefined : clean,
+          });
+    if (result.status === 'saved') {
+      for (const { name } of result.exports) pilot ??= exportName(name)?.pilot;
+    }
     results.push(result);
     onProgress?.({ type: 'done', result });
   }
@@ -228,11 +245,17 @@ export function doneAlready(
   return exports.find((e) => e.year === year && ours(e))?.name;
 }
 
+/** Which of a season's exports to save: the original, the cleaned one, or both. */
+interface Wanted {
+  original: boolean;
+  clean: CleanOptions | undefined;
+}
+
 async function downloadSeason(
   season: Season,
   get: Get,
   save: Save,
-  clean: CleanOptions | undefined,
+  wanted: Wanted,
 ): Promise<SeasonResult> {
   const label = season.year ? `the ${season.year} season` : 'the season';
   const page = await getPage(get, season.href, `${label} page`);
@@ -245,22 +268,35 @@ async function downloadSeason(
   const res = await request(get, link.href, what);
   if (!res.ok) return { season, status: 'failed', reason: `HTTP ${res.status}` };
 
-  let bytes = new Uint8Array(await body(res.arrayBuffer(), what));
+  const bytes = new Uint8Array(await body(res.arrayBuffer(), what));
   if (!isZip(bytes)) {
     return { season, status: 'failed', reason: `not a ZIP (${bytes.length} bytes)` };
   }
 
-  const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;
-  let name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
-  let flights: number | undefined;
-  if (clean) {
-    try {
-      ({ bytes, flights } = await cleanExport(bytes, clean, season.year));
-    } catch (err) {
-      return { season, status: 'failed', reason: `could not clean it: ${message(err)}` };
-    }
-    name = cleanName(season.year);
+  const exports: SavedExport[] = [];
+  if (wanted.original) {
+    const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;
+    const name = filename(res.headers.get('content-disposition'), res.url || link.href, fallback);
+    await saveAs(save, name, bytes);
+    exports.push({ name, size: bytes.length });
   }
+  if (wanted.clean) {
+    let cleaned: Awaited<ReturnType<typeof cleanExport>>;
+    try {
+      cleaned = await cleanExport(bytes, wanted.clean, season.year);
+    } catch (err) {
+      const kept = exports.length ? '; saved the original only' : '';
+      return { season, status: 'failed', reason: `could not clean it: ${message(err)}${kept}` };
+    }
+    const name = cleanName(season.year);
+    await saveAs(save, name, cleaned.bytes);
+    exports.push({ name, size: cleaned.bytes.length, flights: cleaned.flights });
+  }
+  return { season, status: 'saved', exports };
+}
+
+/** `save`, whose failure ends the run: the next season would most likely fail the same way. */
+async function saveAs(save: Save, name: string, bytes: Parameters<Save>[1]): Promise<void> {
   try {
     await save(name, bytes);
   } catch (err) {
@@ -268,13 +304,6 @@ async function downloadSeason(
       cause: err,
     });
   }
-  return {
-    season,
-    status: 'saved',
-    name,
-    size: bytes.length,
-    ...(flights !== undefined && { flights }),
-  };
 }
 
 export interface Page {

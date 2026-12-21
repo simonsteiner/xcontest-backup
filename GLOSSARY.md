@@ -11,7 +11,7 @@
 - **Panel**: the box the bookmark opens on XContest: every season with a checkbox, and one button that downloads the ticked ones.
 - **Folder**: where the panel saves on Chromium. A past season's export already in it is not fetched again, unless it was saved before that season closed or names another pilot.
 - **Closed season**: a past season no more flights can join: from 1 November of its year, as a flight may be claimed up to 14 days after it was flown. Its export is final.
-- **Cleaned export**: a season's export with the personal data out of every flight and the track kept whole, saved as `xcontest-<year>-clean.zip` with a manifest ([ADR 0005](docs/adr/0005-what-cleaning-removes.md)). It counts as done only for a run that cleans. Pseudonymous, not anonymous.
+- **Cleaned export**: a season's export with the personal data out of every flight and the track kept whole, saved as `xcontest-<year>-clean.zip` with a manifest ([ADR 0005](docs/adr/0005-what-cleaning-removes.md)). A run that cleans saves it beside the season's export as it came, and is done with a season once both are saved. Pseudonymous, not anonymous.
 - **Manifest**: the `manifest.json` in a cleaned export: the tool and version, the season, the flight count, what was removed and kept, and the contributor ID.
 - **Contributor ID**: 16 random hex digits, made once per computer (CLI) or browser (panel), never derived from the login. It lets a project that receives cleaned exports group one pilot's flights and delete them on request.
 - **Probe**: one request to my-flights that reports what the code would assume about it: the seasons, the export link and its rivals, and the headers that decide whether a script can be loaded into the page.

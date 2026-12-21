@@ -261,14 +261,13 @@ async function panel(
                 return;
               }
               const { result } = p;
-              const name = result.status === 'saved' ? result.name : '';
               results.push(result);
-              report.push(formatResult(result, files.get(name)));
+              report.push(formatResult(result, files));
               if (!current) return;
               const where = toFolder ? 'folder' : 'downloads';
               setStatus(
                 current,
-                rowStatus(result, files.get(name), where),
+                rowStatus(result, files, where),
                 result.status === 'failed' ? 'error' : 'done',
               );
               // Done with it: a second click only sends what is left.
