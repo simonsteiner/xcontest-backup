@@ -29,13 +29,16 @@ if (process.env.LATEST)
 createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', ORIGIN).pathname;
   if (path.startsWith('/site/')) {
-    const file = site.files.get(path.slice('/site/'.length) || 'index.html');
+    const rest = path.slice('/site/'.length);
+    const file = site.files.get(rest === '' || rest.endsWith('/') ? `${rest}index.html` : rest);
     if (!file) return res.writeHead(404).end('not found');
     const type = path.endsWith('.js')
       ? 'text/javascript'
       : path.endsWith('.json')
         ? 'application/json'
-        : 'text/html; charset=utf-8';
+        : path.endsWith('.css')
+          ? 'text/css; charset=utf-8'
+          : 'text/html; charset=utf-8';
     return res.writeHead(200, { 'content-type': type }).end(file);
   }
 
