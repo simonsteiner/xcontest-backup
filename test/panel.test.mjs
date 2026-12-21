@@ -116,7 +116,7 @@ test('downloads every ticked season, unticks the finished ones and sums up', asy
   assert.equal(document.documentElement.dataset[BUSY], undefined, 'not busy afterwards');
 });
 
-test('Remove personal data saves cleaned seasons with the contributor ID this browser keeps', async () => {
+test('Also save a copy without personal data saves cleaned seasons beside the originals, with the contributor ID this browser keeps', async () => {
   localStorage.clear();
   serve(account(['2026', '2025'], { zip: () => exportZip() }));
   const { $, rows } = await open();
@@ -129,9 +129,17 @@ test('Remove personal data saves cleaned seasons with the contributor ID this br
 
   $('.go').click();
   await until(finished($));
-  assert.deepEqual(downloads, ['xcontest-2026-clean.zip', 'xcontest-2025-clean.zip']);
+  assert.deepEqual(downloads, [
+    `igc.${PILOT}.world2026.zip`,
+    'xcontest-2026-clean.zip',
+    `igc.${PILOT}.world2025.zip`,
+    'xcontest-2025-clean.zip',
+  ]);
   for (const li of rows()) {
-    assert.match(li.querySelector('.status').textContent, /^sent to downloads, 2 flights, /);
+    assert.match(
+      li.querySelector('.status').textContent,
+      /^sent to downloads, 2 files, .+; cleaned copy, 2 flights, /,
+    );
   }
   assert.equal($('.clean').disabled, false, 'unlocked after the run');
 

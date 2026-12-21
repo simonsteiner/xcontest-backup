@@ -143,44 +143,74 @@ async function run({ saved = [], clean } = {}) {
   return { results, files };
 }
 
-test('downloadSeasons with clean: saves xcontest-<year>-clean.zip, cleaned', async () => {
+const raw = (year) => `igc.${PILOT}.world${year}.zip`;
+const names = (result) =>
+  result.status === 'saved' ? result.exports.map((e) => e.name) : result.names;
+
+test('downloadSeasons with clean: keeps the export as it came, and saves xcontest-<year>-clean.zip beside it', async () => {
   const { results, files } = await run({ clean: OPTIONS });
   assert.deepEqual(
-    results.map((r) => [r.status, r.name]),
+    results.map((r) => [r.status, names(r)]),
     [
-      ['saved', 'xcontest-2026-clean.zip'],
-      ['saved', 'xcontest-2025-clean.zip'],
+      ['saved', [raw('2026'), 'xcontest-2026-clean.zip']],
+      ['saved', [raw('2025'), 'xcontest-2025-clean.zip']],
     ],
   );
-  for (const bytes of files.values()) {
-    for (const file of Object.values(unzipSync(bytes))) assert.ok(!text(file).includes(PILOT));
+  assert.deepEqual(files.get(raw('2025')), exportZip(), 'the original, byte for byte');
+  assert.deepEqual(
+    results[1].exports.map((e) => e.flights),
+    [undefined, 2],
+    'flights only for the cleaned one',
+  );
+  for (const year of YEARS) {
+    for (const file of Object.values(unzipSync(files.get(`xcontest-${year}-clean.zip`)))) {
+      assert.ok(!text(file).includes(PILOT));
+    }
   }
   const manifest = (name) => JSON.parse(text(unzipSync(files.get(name))[MANIFEST]));
   assert.equal(manifest('xcontest-2026-clean.zip').season, '2026');
   assert.equal(manifest('xcontest-2025-clean.zip').season, '2025');
 });
 
-test('downloadSeasons: a cleaned export counts as done only for a clean run, a raw one only for a raw run', async () => {
+test('downloadSeasons: a clean run is done with a season once both exports are there, a raw run once the original is', async () => {
   const after = seasonClosed('2025') + 1;
-  const cleaned = [{ name: 'xcontest-2025-clean.zip', modified: after }];
-  const raw = [{ name: `igc.${PILOT}.world2025.zip`, modified: after }];
-  const status = (results) => results.map((r) => r.status);
+  const cleaned = { name: 'xcontest-2025-clean.zip', modified: after };
+  const original = { name: raw('2025'), modified: after };
+  const season2025 = async (opts) => {
+    const { results, files } = await run(opts);
+    return [
+      results[1].status,
+      names(results[1]),
+      [...files.keys()].filter((n) => n.includes('2025')),
+    ];
+  };
 
-  assert.deepEqual(status((await run({ saved: cleaned, clean: OPTIONS })).results), [
-    'saved',
+  assert.deepEqual(await season2025({ saved: [original, cleaned], clean: OPTIONS }), [
     'skipped',
+    [raw('2025'), 'xcontest-2025-clean.zip'],
+    [],
   ]);
-  assert.deepEqual(status((await run({ saved: raw, clean: OPTIONS })).results), ['saved', 'saved']);
-  assert.deepEqual(status((await run({ saved: cleaned })).results), ['saved', 'saved']);
-  assert.deepEqual(status((await run({ saved: raw })).results), ['saved', 'skipped']);
+  assert.deepEqual(
+    await season2025({ saved: [cleaned], clean: OPTIONS }),
+    ['saved', [raw('2025')], [raw('2025')]],
+    'a cleaned season saved before stays as it is',
+  );
+  assert.deepEqual(await season2025({ saved: [original], clean: OPTIONS }), [
+    'saved',
+    ['xcontest-2025-clean.zip'],
+    ['xcontest-2025-clean.zip'],
+  ]);
+  assert.deepEqual(await season2025({ saved: [cleaned] }), ['saved', [raw('2025')], [raw('2025')]]);
+  assert.deepEqual(await season2025({ saved: [original] }), ['skipped', [raw('2025')], []]);
 });
 
-test('downloadSeasons with clean: an export that cannot be read fails that season only', async () => {
+test('downloadSeasons with clean: an export that cannot be cleaned fails that season, with the original saved', async () => {
   const routes = account(YEARS);
   const { get } = fakeGet(routes);
+  const saved = [];
   const results = await downloadSeasons(await listSeasons(get), {
     get,
-    save: async () => {},
+    save: async (name) => void saved.push(name),
     pause: async () => {},
     clean: OPTIONS,
   });
@@ -188,5 +218,6 @@ test('downloadSeasons with clean: an export that cannot be read fails that seaso
     results.map((r) => r.status),
     ['failed', 'failed'],
   );
-  assert.match(results[0].reason, /^could not clean it: /);
+  assert.match(results[0].reason, /^could not clean it: .+; saved the original only$/);
+  assert.deepEqual(saved, [raw('2026'), raw('2025')]);
 });

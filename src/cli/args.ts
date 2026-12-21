@@ -9,7 +9,7 @@ export interface Args {
   /** Seasons asked for with --year; empty means every season. */
   years: string[];
   out: string | undefined;
-  /** Remove personal data before saving (--clean). */
+  /** Also save a copy without personal data (--clean). */
   clean: boolean;
 }
 
@@ -31,10 +31,11 @@ Commands:
 Options:
   --year YYYY          only this season; repeat it, or give 2024,2025
   --out DIR            where the ZIPs go (default: the current folder)
-  --clean              remove personal data from every flight: pilot,
-                       co-pilot, competition ID, glider registration, site,
-                       logger serial, comments, task and signature; the
-                       track stays whole. Saved as xcontest-<year>-clean.zip
+  --clean              also save a copy with personal data out of every
+                       flight: pilot, co-pilot, competition ID, glider
+                       registration, site, logger serial, comments, task
+                       and signature; the track stays whole. Saved as
+                       xcontest-<year>-clean.zip, beside the export
   -h, --help           this help
   -v, --version        the version
 `;

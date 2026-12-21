@@ -7,7 +7,7 @@
  * pilot's id in it, and a pasted report ends up in issues and PRs.
  */
 
-import type { SeasonResult } from './download.ts';
+import type { SavedExport, SeasonResult } from './download.ts';
 import type { ProbeReport } from './probe.ts';
 
 export interface Browser {
@@ -85,15 +85,12 @@ export function formatProbe(report: ProbeReport, browser?: Browser): string {
 }
 
 /**
- * What a saved season holds, for its line in the panel and the CLI: the
- * flights of a cleaned export, else `files`, the entries its ZIP lists.
+ * What a saved export holds, for its part of a line in the panel and the CLI:
+ * the flights of a cleaned export, else `files`, the entries its ZIP lists.
  */
-export function savedCount(
-  result: Extract<SeasonResult, { status: 'saved' }>,
-  files: number | undefined,
-): string | undefined {
-  if (result.flights !== undefined) {
-    return `${result.flights} ${result.flights === 1 ? 'flight' : 'flights'}`;
+export function savedCount(saved: SavedExport, files: number | undefined): string | undefined {
+  if (saved.flights !== undefined) {
+    return `${saved.flights} ${saved.flights === 1 ? 'flight' : 'flights'}`;
   }
   return files === undefined ? undefined : `${files} ${files === 1 ? 'file' : 'files'}`;
 }
@@ -108,17 +105,23 @@ export function formatSize(bytes: number): string {
   }).format(small ? Math.max(1, bytes / 1e3) : bytes / 1e6);
 }
 
-/** A season's outcome as a line of the report. */
-export function formatResult(result: SeasonResult, files: number | undefined): string {
+/** A season's outcome as a line of the report. `files` counts each saved ZIP's entries, by name. */
+export function formatResult(
+  result: SeasonResult,
+  files: ReadonlyMap<string, number | undefined>,
+): string {
   const year = result.season.year ?? '?';
   switch (result.status) {
     case 'saved': {
-      const count = savedCount(result, files);
-      const inside = count === undefined ? 'no ZIP directory found' : `${count} inside`;
-      return `${year}: saved ${result.name}, ${result.size} bytes, ${inside}`;
+      const each = result.exports.map((saved) => {
+        const count = savedCount(saved, files.get(saved.name));
+        const inside = count === undefined ? 'no ZIP directory found' : `${count} inside`;
+        return `${saved.name}, ${saved.size} bytes, ${inside}`;
+      });
+      return `${year}: saved ${each.join('; ')}`;
     }
     case 'skipped':
-      return `${year}: skipped, already saved as ${result.name}`;
+      return `${year}: skipped, already saved as ${result.names.join(' and ')}`;
     case 'empty':
       return `${year}: no export link on that season's page`;
     case 'failed':

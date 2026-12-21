@@ -94,7 +94,7 @@ test('downloadSeasons: saves each export under the server name, pausing between 
     [...files.keys()],
     YEARS.map((y) => `igc.${PILOT}.world${y}.zip`),
   );
-  assert.equal(results[0].size, 64);
+  assert.deepEqual(results[0].exports, [{ name: `igc.${PILOT}.world2026.zip`, size: 64 }]);
   // listSeasons, then a page and an export per season, each after a pause.
   assert.equal(calls.length, 1 + 2 * YEARS.length);
   assert.equal(pauses, 2 * YEARS.length);

@@ -16,7 +16,7 @@ import { buildSite } from './build.mjs';
 const PORT = Number(process.env.PORT ?? 8787);
 const [failYear, failStatus] = (process.env.FAIL ?? '').split(':');
 
-// Three invented flights a season, with personal data in them to try "Remove personal data" on.
+// Three invented flights a season, with personal data in them to try "Also save a copy without personal data" on.
 const flights = (year) => [1, 2, 3].map((day) => `${year}-07-0${day}`);
 const routes = account(['2026', '2025', '2024', '2023'], {
   empty: ['2024'],

@@ -60,7 +60,7 @@ export const PASTE_HELP = `To give xcontest-backup your session:
 It holds your login, not your password: keep it to yourself.`;
 
 export const CLEAN_NOTE =
-  'Removing personal data from every flight; the track stays whole. The result is pseudonymous, not anonymous: each flight can still be matched to its public XContest flight by its date and track.';
+  'Also saving each season with personal data out of every flight, as xcontest-<year>-clean.zip; the track stays whole. The result is pseudonymous, not anonymous: each flight can still be matched to its public XContest flight by its date and track.';
 
 /** Runs one command; the exit code. */
 export async function run(io: Io): Promise<number> {
@@ -213,12 +213,15 @@ function line(result: SeasonResult, files: Map<string, number | undefined>): str
   const year = (result.season.year ?? 'this season').padEnd(4);
   switch (result.status) {
     case 'saved': {
-      const n = savedCount(result, files.get(result.name));
-      const count = n === undefined ? '' : `, ${n}`;
-      return `${year}  saved ${result.name}${count}, ${formatSize(result.size)}`;
+      const each = result.exports.map((saved) =>
+        [saved.name, savedCount(saved, files.get(saved.name)), formatSize(saved.size)]
+          .filter(Boolean)
+          .join(', '),
+      );
+      return `${year}  saved ${each.join('; ')}`;
     }
     case 'skipped':
-      return `${year}  already there: ${result.name}`;
+      return `${year}  already there: ${result.names.join(', ')}`;
     case 'empty':
       return `${year}  nothing to export`;
     case 'failed':
