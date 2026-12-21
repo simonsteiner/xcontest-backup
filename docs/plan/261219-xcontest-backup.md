@@ -32,7 +32,7 @@ get:  (url) => Promise<Response>                  // bookmarklet: same-origin fe
 save: (name, bytes) => Promise<void>              // bookmarklet: folder picker or download; CLI: write to --out
 ```
 
-Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link, checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying. A `get` or `save` that throws (the network, a full disk) also ends the run, as an `XContestError` with code `network` or `save`, since the next season would most likely meet the same cause; a front end may offer to run again, which skips what was saved. Only a refusal is never offered again.
+Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link (`Download: IGC`; the page's notes say its table holds every claimed flight, non-public and rejected ones included, and a page seen on 2026-12-21 had no other IGC download, though a screenshot from 2026-12-16 elsewhere showed an `ALL IGC` beside it), checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying. A `get` or `save` that throws (the network, a full disk) also ends the run, as an `XContestError` with code `network` or `save`, since the next season would most likely meet the same cause; a front end may offer to run again, which skips what was saved. Only a refusal is never offered again.
 
 ### Bookmarklet
 
