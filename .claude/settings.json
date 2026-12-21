@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(/dist/**)",
+      "Edit(/dist/**)",
+      "Read(/backups/**)",
+      "Edit(/backups/**)",
+      "Read(/*.igc)",
+      "Read(/*.zip)",
+      "Read(/.xcontest-backup/**)",
+      "Read(~/.config/xcontest-backup/**)",
+      "Edit(~/.config/xcontest-backup/**)",
+      "Read(~/Library/Application Support/xcontest-backup/**)",
+      "Edit(~/Library/Application Support/xcontest-backup/**)",
+      "WebFetch(domain:xcontest.org)",
+      "WebFetch(domain:www.xcontest.org)",
+      "WebFetch(domain:*.xcontest.org)",
+      "Bash(curl *xcontest.org*)",
+      "Bash(wget *xcontest.org*)",
+      "Bash(git add -f *)",
+      "Bash(git add --force *)",
+      "Bash(gh release delete *)",
+      "Bash(gh release delete-asset *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__chrome-devtools__.*|mcp__claude-in-chrome__.*|mcp__Claude_Browser__.*|mcp__t3-code__preview_.*|mcp__.*playwright.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking the hard constraints"
+          }
+        ]
+      }
+    ]
+  }
+}
