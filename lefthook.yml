@@ -28,6 +28,9 @@ pre-commit:
       script: check-dashes.py
       runner: python3
       args: '{staged_files}'
+    # No exports, IGC tracks or saved sessions, even force-added.
+    - name: personal-data
+      run: node scripts/check-personal-data.mjs {staged_files}
   commands:
     oxlint:
       glob: '*.{ts,mjs,js}'
