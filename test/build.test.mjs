@@ -110,6 +110,13 @@ test('install pages: each links the other and the shared stylesheet', () => {
   assert.doesNotMatch(en, /lang="de">(?!Deutsch)/, 'no German left on the English page');
 });
 
+test('install pages: hreflang alternates name both pages by their absolute URL', () => {
+  for (const page of [site.files.get('index.html'), site.files.get('de/index.html')]) {
+    assert.ok(page.includes(`<link rel="alternate" hreflang="en" href="${PAGES}" />`));
+    assert.ok(page.includes(`<link rel="alternate" hreflang="de" href="${PAGES}de/" />`));
+  }
+});
+
 test('latest.json: the version this site was built for, and backup.js asks the same site', () => {
   assert.deepEqual(JSON.parse(site.files.get('latest.json')), { version: '9.8.7' });
   assert.ok(backup.includes(JSON.stringify(PAGES)), 'the install page is the update link');

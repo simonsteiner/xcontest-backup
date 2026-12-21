@@ -97,6 +97,8 @@ export async function buildSite({ base = PAGES, version = pkg.version, local = f
     SCRIPT: script,
     SOURCE: `${REPO}/tree/v${version}`,
     REPO,
+    // hreflang alternates must be absolute URLs, or search engines ignore them.
+    SITE: site,
   };
   const pages = await Promise.all(
     PAGES_BY_LANGUAGE.map(async ([path, from]) => [
