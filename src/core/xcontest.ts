@@ -105,6 +105,21 @@ export function exportLink(html: string, base: string): ExportLink | undefined {
 }
 
 /**
+ * The pilot's XContest login, as a flight detail link spells it
+ * (`/flights/detail:<login>/1.8.2026/09:28`), URL-decoded. Undefined for any
+ * other link.
+ */
+export function flightLogin(href: string): string | undefined {
+  const login = /detail:([^/?#]+)/.exec(href)?.[1];
+  if (!login) return undefined;
+  try {
+    return decodeURIComponent(login);
+  } catch {
+    return login;
+  }
+}
+
+/**
  * Whether a request for my-flights ended up on the login or registration form.
  *
  * my-flights answers 401 to strangers; a lapsed session may instead be
