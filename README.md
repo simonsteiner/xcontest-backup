@@ -68,7 +68,7 @@ It checks the session with one request to My flights and saves it for your eyes 
 
 ## Removing personal data
 
-Off unless you ask for it: tick "Remove personal data" in the panel, or add `--clean`. Each season is then saved twice: the export as XContest sent it, which stays your backup, and a cleaned copy to share, in which every flight loses:
+Off unless you ask for it: tick "Also save a copy without personal data" in the panel, or add `--clean`. Each season is then saved twice: the export as XContest sent it, which stays your backup, and a cleaned copy to share, in which every flight loses:
 
 - the pilot, co-pilot, competition ID, glider registration and site in its header (the labels stay, empty);
 - the logger's serial number (its maker stays);
@@ -82,7 +82,7 @@ The manifest also carries a contributor ID: a random number made once on your co
 
 ### Auf Deutsch
 
-"Remove personal data" im Panel oder `--clean` im Kommandozeilen-Tool entfernt aus jedem Flug: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers, Kommentare, die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Jede Saison wird zusätzlich als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt. Der Export, wie XContest ihn schickt, bleibt als Backup daneben; weitergeben solltest du nur die `-clean`-ZIPs.
+Mit "Also save a copy without personal data" im Panel oder `--clean` im Kommandozeilen-Tool wird jede Saison zusätzlich bereinigt gespeichert. Aus jedem Flug verschwinden dann: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers, Kommentare, die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Diese Kopie wird als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt. Der Export, wie XContest ihn schickt, bleibt als Backup daneben; weitergeben solltest du nur die `-clean`-ZIPs.
 
 Das Ergebnis ist pseudonym, nicht anonym: Wer die Dateien hat, kann jeden Flug anhand von Datum und Track deinem öffentlichen XContest-Flug zuordnen, und einen Wettkampfflug seiner Aufgabe. Einmal weitergegeben, kannst du die Dateien nicht zurückholen. Das Tool schickt nichts irgendwohin: Du bekommst ZIP-Dateien, und wem du sie gibst und was damit geschehen darf, machst du mit dem Empfänger aus.
 

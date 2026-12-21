@@ -116,7 +116,7 @@ test('downloads every ticked season, unticks the finished ones and sums up', asy
   assert.equal(document.documentElement.dataset[BUSY], undefined, 'not busy afterwards');
 });
 
-test('Remove personal data saves cleaned seasons with the contributor ID this browser keeps', async () => {
+test('Also save a copy without personal data saves cleaned seasons beside the originals, with the contributor ID this browser keeps', async () => {
   localStorage.clear();
   serve(account(['2026', '2025'], { zip: () => exportZip() }));
   const { $, rows } = await open();

@@ -1,5 +1,5 @@
 /**
- * The panel's "Remove personal data" choice, off until the pilot ticks it
+ * The panel's "Also save a copy without personal data" choice, off until the pilot ticks it
  * (src/core/clean.ts, ADR 0005), and the contributor ID that goes into each
  * cleaned archive's manifest.
  */
@@ -8,7 +8,7 @@ import { isContributorId, newContributorId, type CleanOptions } from '../core/cl
 
 export const CLEAN_FIELDSET = `
 <fieldset class="clean" hidden>
-  <label><input type="checkbox" name="clean"> Remove personal data</label>
+  <label><input type="checkbox" name="clean"> Also save a copy without personal data</label>
   <div class="more" hidden>
     <p>Pilot, co-pilot, competition ID, glider registration, site, logger serial, comments, task and signature go; the track stays whole. Each flight is named after its date and content, and the season saves as xcontest-&lt;year&gt;-clean.zip, beside the export as XContest sent it, which stays your backup.</p>
     <p>Pseudonymous, not anonymous: each flight can still be matched to its public XContest flight by its date and track. Once you share the files, you can't take them back.</p>

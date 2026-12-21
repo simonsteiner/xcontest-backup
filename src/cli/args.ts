@@ -9,7 +9,7 @@ export interface Args {
   /** Seasons asked for with --year; empty means every season. */
   years: string[];
   out: string | undefined;
-  /** Remove personal data before saving (--clean). */
+  /** Also save a copy without personal data (--clean). */
   clean: boolean;
 }
 
