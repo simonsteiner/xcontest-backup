@@ -26,7 +26,7 @@ export const REMOVED = [
   'logger serial number, in the A record or after SN: in a header (the maker stays)',
   'a competition class that holds an ID number of six digits or more',
   'comments and app IDs (L records)',
-  'lines that are no IGC record',
+  'lines that start with no capital letter (no IGC record)',
   'declared task (C records)',
   'security signature (G records)',
   'the login in file names',
@@ -41,8 +41,9 @@ export const KEPT = [
 /**
  * The cleaned file, with CRLF line ends as the IGC format has them. It works
  * on the bytes, so every line it keeps comes back as it was, less any
- * spaces before its record letter, in whatever encoding the logger wrote,
- * and a season of flights cleans in a fraction of a second.
+ * spaces, tabs or byte order marks before its record letter, in whatever
+ * encoding the logger wrote, and a season of flights cleans in a fraction
+ * of a second.
  */
 export function cleanIgc(igc: Uint8Array): Uint8Array<ArrayBuffer> {
   const lines: Uint8Array[] = [];

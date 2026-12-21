@@ -68,7 +68,7 @@ Pseudonymous, not anonymous: a public XContest flight can be matched by its date
 | `HOSIT` header | site, which can be a home | removed |
 | `HFGTY` header | glider model | kept |
 | L records | free-text comments, app IDs | removed |
-| lines that are no IGC record | a copy of the pilot's profile | removed |
+| lines that start with no capital letter (no IGC record) | a copy of the pilot's profile | removed |
 | G record | security signature, invalid after any edit | removed |
 | C records | declared task, whose points can be a home | removed |
 | file names | XContest username | renamed to date, time and a content hash |

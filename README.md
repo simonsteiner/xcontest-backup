@@ -72,7 +72,7 @@ Off unless you ask for it: tick "Also save a copy without personal data" in the 
 
 - the pilot, co-pilot, competition ID, glider registration and site in its header (the labels stay, empty);
 - the logger's serial number, and the IDs some loggers write in a header (its maker stays);
-- comments, app IDs, lines that are no IGC record, the declared task and the security signature.
+- comments, app IDs, lines that start with no capital letter (no IGC record), the declared task and the security signature.
 
 The track stays whole, with its takeoff and landing, and so do the date, the glider and the logger make. Each flight is renamed after its date and content, as XContest's names start with your login, and the cleaned copy saves as `xcontest-<year>-clean.zip` with a `manifest.json` that says what was removed and kept. Share only the `-clean` ZIPs. A season already in the folder is skipped once both are there; if one is missing, only that one is saved.
 
@@ -84,7 +84,7 @@ The manifest also carries a contributor ID: a random number made once on your co
 
 Die Installationsseite mit dem Lesezeichen gibt es auch [auf Deutsch](https://simonsteiner.github.io/xcontest-backup/de/).
 
-Mit "Also save a copy without personal data" im Panel oder `--clean` im Kommandozeilen-Tool wird jede Saison zusätzlich bereinigt gespeichert. Aus jedem Flug verschwinden dann: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers und die IDs, die manche Logger in einen Header schreiben, Kommentare, Zeilen, die kein IGC-Eintrag sind, die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Diese Kopie wird als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt. Der Export, wie XContest ihn schickt, bleibt als Backup daneben; weitergeben solltest du nur die `-clean`-ZIPs.
+Mit "Also save a copy without personal data" im Panel oder `--clean` im Kommandozeilen-Tool wird jede Saison zusätzlich bereinigt gespeichert. Aus jedem Flug verschwinden dann: Pilot, Co-Pilot, Wettbewerbs-ID, Kennzeichen des Fluggeräts und Startplatzname im Header, die Seriennummer des Loggers und die IDs, die manche Logger in einen Header schreiben, Kommentare, Zeilen, die nicht mit einem Grossbuchstaben beginnen (kein IGC-Eintrag), die deklarierte Aufgabe und die Signatur. Der Track bleibt vollständig, mit Start und Landung, ebenso Datum, Modell des Fluggeräts und Loggertyp. Diese Kopie wird als `xcontest-<Jahr>-clean.zip` gespeichert, mit einer `manifest.json` und einer zufälligen Beitrags-ID, die niemanden nennt. Der Export, wie XContest ihn schickt, bleibt als Backup daneben; weitergeben solltest du nur die `-clean`-ZIPs.
 
 Das Ergebnis ist pseudonym, nicht anonym: Wer die Dateien hat, kann jeden Flug anhand von Datum und Track deinem öffentlichen XContest-Flug zuordnen, und einen Wettkampfflug seiner Aufgabe. Einmal weitergegeben, kannst du die Dateien nicht zurückholen. Das Tool schickt nichts irgendwohin: Du bekommst ZIP-Dateien, und wem du sie gibst und was damit geschehen darf, machst du mit dem Empfänger aus.
 
