@@ -10,7 +10,7 @@ Unofficial: this project is not made by, affiliated with or endorsed by XContest
 
 - **In your browser:** a bookmark you click on XContest's My flights page. It lists every season you have and downloads each season's IGC export. Nothing to install, and you are already logged in.
 - **On your computer:** `xcontest-backup` downloads every season, `xcontest-backup --year 2024` one. You log in in your own browser and paste one request copied from its developer tools, once per session ([why](docs/adr/0004-the-cli-takes-a-pasted-session.md)).
-- **Optionally remove personal data** (your name, glider registration, logger serial, comments) before you share the files ([below](#removing-personal-data)).
+- **Optionally save a copy without personal data** (your name, glider registration, logger serial, comments) to share ([below](#removing-personal-data)).
 
 ## What it does not do
 
@@ -45,7 +45,7 @@ xcontest-backup session          # once per login: paste your session (below)
 xcontest-backup                  # every season into the current folder
 xcontest-backup --out ~/flights  # or into another folder
 xcontest-backup --year 2025      # one season; repeat --year, or 2024,2025
-xcontest-backup --clean          # remove personal data (below)
+xcontest-backup --clean          # also save a copy without personal data (below)
 xcontest-backup logout           # delete the saved session
 ```
 
