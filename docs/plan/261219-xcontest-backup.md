@@ -64,9 +64,11 @@ Pseudonymous, not anonymous: a public XContest flight can be matched by its date
 |---|---|---|
 | `HFPLT`, `HFCM2`, `HFCID` headers | pilot, co-pilot, competition ID | removed |
 | `HFGID` header, A record serial | glider registration, logger serial | removed |
+| `SN:` in any header, `HFCCL` with 6+ digits | a logger serial or ID kept outside the A record | removed |
 | `HOSIT` header | site, which can be a home | removed |
 | `HFGTY` header | glider model | kept |
 | L records | free-text comments, app IDs | removed |
+| lines that are no IGC record | a copy of the pilot's profile | removed |
 | G record | security signature, invalid after any edit | removed |
 | C records | declared task, whose points can be a home | removed |
 | file names | XContest username | renamed to date, time and a content hash |
