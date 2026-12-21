@@ -7,6 +7,7 @@ import {
   exportLinks,
   exportName,
   filename,
+  flightLogin,
   flightTime,
   isCurrentSeason,
   seasonClosed,
@@ -190,4 +191,18 @@ test('isCurrentSeason: no year in the path, whatever the page showed', () => {
 
 test('seasonClosed: after the season ends on 30 September and its 14 days of claims', () => {
   assert.equal(new Date(seasonClosed('2025')).toISOString(), '2025-11-01T00:00:00.000Z');
+});
+
+test('flightLogin: the login in a flight detail link, URL-decoded', () => {
+  assert.equal(flightLogin(`/world/en/flights/detail:${PILOT}/1.8.2026/09:28`), PILOT);
+  assert.equal(
+    flightLogin('https://www.xcontest.org/flights/detail:examplePil%C3%B6t/1'),
+    'examplePilöt',
+  );
+  assert.equal(
+    flightLogin('/flights/detail:bad%E0/1'),
+    'bad%E0',
+    'kept as is when it will not decode',
+  );
+  assert.equal(flightLogin('/util/export/igc/?token=abc'), undefined);
 });

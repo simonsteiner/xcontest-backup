@@ -9,6 +9,7 @@
 
 import type { SavedExport, SeasonResult } from './download.ts';
 import type { ProbeReport } from './probe.ts';
+import { flightLogin } from './xcontest.ts';
 
 export interface Browser {
   /** Chromium's folder picker, which the panel saves with when it exists. */
@@ -17,14 +18,14 @@ export interface Browser {
 
 /**
  * The pilot's XContest login, as the page itself spells it in flight links
- * (`/flights/detail:<login>/...`). Shorter than 3 characters is ignored, so
- * masking can't eat ordinary words.
+ * (flightLogin). Shorter than 3 characters is ignored, so masking can't eat
+ * ordinary words.
  */
 export function pilotNames(report: ProbeReport): string[] {
   const names = new Set<string>();
   for (const { href } of report.exportLinks) {
-    const login = /detail:([^/?#]+)/.exec(href)?.[1];
-    if (login && login.length >= 3) names.add(decode(login));
+    const login = flightLogin(href);
+    if (login && login.length >= 3) names.add(login);
   }
   return [...names];
 }
@@ -34,6 +35,10 @@ export function pilotNames(report: ProbeReport): string[] {
  * the places XContest puts one (flight links, export names), and tokens. An
  * export link's `?token=` is a JWT that names the pilot's id and downloads
  * their flights until it expires.
+ *
+ * The patterns are wider than the parsers for the same names in xcontest.ts
+ * (flightLogin, exportName) on purpose: a parser must be exact, a mask must
+ * catch any spelling in free text. Change one, check the other.
  */
 export function redact(text: string, names: readonly string[] = []): string {
   let out = text;
@@ -45,14 +50,6 @@ export function redact(text: string, names: readonly string[] = []): string {
     .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '<token>')
     .replace(/detail:[^/\s"'<>]+/g, 'detail:<pilot>')
     .replace(/\bigc\.[^\s/"'<>]+?\.world/gi, 'igc.<pilot>.world');
-}
-
-function decode(part: string): string {
-  try {
-    return decodeURIComponent(part);
-  } catch {
-    return part;
-  }
 }
 
 /** `browser` is the panel's; the CLI has none to report. */
