@@ -19,3 +19,5 @@ dist/
 
 # The CLI executables (npm run build:cli)
 /_build/
+
+.DS_Store
