@@ -7,12 +7,17 @@
       "Read(/backups/**)",
       "Edit(/backups/**)",
       "Read(/*.igc)",
+      "Edit(/*.igc)",
       "Read(/*.zip)",
+      "Edit(/*.zip)",
       "Read(/.xcontest-backup/**)",
+      "Edit(/.xcontest-backup/**)",
       "Read(~/.config/xcontest-backup/**)",
       "Edit(~/.config/xcontest-backup/**)",
       "Read(~/Library/Application Support/xcontest-backup/**)",
       "Edit(~/Library/Application Support/xcontest-backup/**)",
+      "Read(~/AppData/Roaming/xcontest-backup/**)",
+      "Edit(~/AppData/Roaming/xcontest-backup/**)",
       "WebFetch(domain:xcontest.org)",
       "WebFetch(domain:www.xcontest.org)",
       "WebFetch(domain:*.xcontest.org)",
@@ -27,7 +32,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|mcp__chrome-devtools__.*|mcp__claude-in-chrome__.*|mcp__Claude_Browser__.*|mcp__t3-code__preview_.*|mcp__.*playwright.*",
+        "matcher": "Bash|mcp__chrome-devtools__.*|mcp__claude-in-chrome__.*|mcp__.*Claude_Browser__.*|mcp__t3-code__preview_.*|mcp__.*playwright.*",
         "hooks": [
           {
             "type": "command",

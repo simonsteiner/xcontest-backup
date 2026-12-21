@@ -49,7 +49,7 @@ npm run build:cli  # _build/cli/: the CLI as one executable for this OS
 - **Never delete a GitHub Release or its `backup.js`.** The next Pages deploy would drop that version, and every bookmark that loads it stops working ([ADR 0002](docs/adr/0002-old-versions-live-on-releases.md)).
 - **Unofficial:** don't use XContest's logo or colours, and keep the "not affiliated" line in the README and on the install page.
 
-For coding agents, `.claude/settings.json` enforces the constraints a single tool call can break. Its deny rules keep agents out of `dist/`, exports and the saved session, and off xcontest.org. Its hook, `.claude/hooks/guard.mjs` (tests in `test/claude-guard.test.mjs`), blocks Bash and browser calls that would clean `dist/`, force-add ignored files, change or delete a release, contact XContest, or run the CLI without the fixtures and a throwaway session folder. If it blocks a call, the constraint is what's in the way: change the approach, not the guard.
+For coding agents, `.claude/settings.json` enforces the constraints a single tool call can break. Its deny rules keep agents out of `dist/`, exports and the saved session, and off xcontest.org. Its hook, `.claude/hooks/guard.mjs` (tests in `test/claude-guard.test.mjs`), blocks Bash and browser calls that would read, move or delete `dist/`, force-add ignored files, change or delete a release, contact XContest, or run the CLI without the fixtures and a throwaway session folder. It doesn't read heredoc bodies that are only text, so put a commit message or PR body that names those paths or hosts in one (`git commit -F - <<'EOF'`). If it blocks a call, the constraint is what's in the way: change the approach, not the guard.
 
 ## Gotchas
 
