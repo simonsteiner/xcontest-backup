@@ -75,6 +75,7 @@ export function formatProbe(report: ProbeReport, browser?: Browser): string {
     `seasons (${report.seasons.length}):`,
     ...(seasons.length ? seasons : ['  (no year picker)']),
     `export link: ${report.exportLink ? path(report.exportLink.href) : 'none found'}`,
+    `ALL IGC beside it: ${report.allIgc ?? 'none'}`,
     `candidates (${report.exportLinks.length}, score first):`,
     ...(links.length ? links : ['  (none)']),
     ...(browser ? [`browser: folder picker ${browser.directoryPicker ? 'yes' : 'no'}`] : []),
@@ -108,6 +109,7 @@ export function formatResult(
   files: ReadonlyMap<string, number | undefined>,
 ): string {
   const year = result.season.year ?? '?';
+  const beside = 'allIgc' in result ? `; ALL IGC beside it: ${result.allIgc}` : '';
   switch (result.status) {
     case 'saved': {
       const each = result.exports.map((saved) => {
@@ -115,12 +117,12 @@ export function formatResult(
         const inside = count === undefined ? 'no ZIP directory found' : `${count} inside`;
         return `${saved.name}, ${saved.size} bytes, ${inside}`;
       });
-      return `${year}: saved ${each.join('; ')}`;
+      return `${year}: saved ${each.join('; ')}${beside}`;
     }
     case 'skipped':
       return `${year}: skipped, already saved as ${result.names.join(' and ')}`;
     case 'empty':
-      return `${year}: no export link on that season's page`;
+      return `${year}: no export link on that season's page${beside}`;
     case 'failed':
       return `${year}: failed, ${result.reason}`;
   }

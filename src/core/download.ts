@@ -9,6 +9,7 @@
 import { cleanExport, cleanName, type CleanOptions } from './clean.ts';
 import {
   MY_FLIGHTS,
+  allIgc,
   exportLink,
   exportName,
   filename,
@@ -75,13 +76,18 @@ export interface SavedExport {
   flights?: number;
 }
 
+/** Set when the season's page also had an ALL IGC, which is never fetched: where it leads (allIgc). */
+interface Offer {
+  allIgc?: string;
+}
+
 export type SeasonResult =
   /** The original first, then the cleaned export; only the ones the destination didn't hold. */
-  | { season: Season; status: 'saved'; exports: SavedExport[] }
+  | ({ season: Season; status: 'saved'; exports: SavedExport[] } & Offer)
   /** A past season whose exports the destination already holds; no request was made. */
   | { season: Season; status: 'skipped'; names: string[] }
   /** No export link: a season without flights has nothing to export. */
-  | { season: Season; status: 'empty' }
+  | ({ season: Season; status: 'empty' } & Offer)
   | { season: Season; status: 'failed'; reason: string };
 
 export type Progress =
@@ -261,7 +267,9 @@ async function downloadSeason(
   const page = await getPage(get, season.href, `${label} page`);
   if ('status' in page) return { season, status: 'failed', reason: `HTTP ${page.status}` };
   const link = exportLink(page.html, page.url);
-  if (!link) return { season, status: 'empty' };
+  const all = allIgc(page.html, page.url);
+  const offer: Offer = all ? { allIgc: all } : {};
+  if (!link) return { season, status: 'empty', ...offer };
 
   // Never name the link in a message: it carries a download token.
   const what = `${label} export`;
@@ -292,7 +300,7 @@ async function downloadSeason(
     await saveAs(save, name, cleaned.bytes);
     exports.push({ name, size: cleaned.bytes.length, flights: cleaned.flights });
   }
-  return { season, status: 'saved', exports };
+  return { season, status: 'saved', exports, ...offer };
 }
 
 /** `save`, whose failure ends the run: the next season would most likely fail the same way. */

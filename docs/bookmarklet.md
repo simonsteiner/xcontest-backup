@@ -11,6 +11,7 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 - **Also save a copy without personal data** (`src/bookmarklet/clean-options.ts`; "Remove personal data" in 0.3.0), off until ticked. Ticking it shows what goes, that the result is pseudonymous, and the contributor ID this browser keeps in its storage for xcontest.org. A ticked run saves each export as it came and, beside it, the cleaned `xcontest-<year>-clean.zip` with a `manifest.json` ([ADR 0005](adr/0005-what-cleaning-removes.md)); a season is done for it once both are in the folder. "Copy report" says `clean: on` and leaves the ID out.
 - **Newer version**: the panel asks the install site for `latest.json` (`src/bookmarklet/version.ts`), without cookies, and links to the install page when a newer version is out ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)). `LATEST=0.2.0 npm run serve:fixtures` fakes one.
 - **Copy report** copies a redacted report (the probe of my-flights and a line per season) for a bug report.
+- **ALL IGC**: a season's page may also offer one. It is never fetched, only noted in the report ([why](plan/261219-xcontest-backup.md#all-igc)). `ALL_IGC=2025 npm run serve:fixtures` shows one.
 
 ## How a run ends
 

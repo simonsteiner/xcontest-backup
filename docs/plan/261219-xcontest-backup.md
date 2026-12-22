@@ -32,7 +32,17 @@ get:  (url) => Promise<Response>                  // bookmarklet: same-origin fe
 save: (name, bytes) => Promise<void>              // bookmarklet: folder picker or download; CLI: write to --out
 ```
 
-Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link (`Download: IGC`; the page's notes say its table holds every claimed flight, non-public and rejected ones included, and some accounts also see an `ALL IGC` beside it while others don't, for a reason nobody has found yet; what it holds hasn't been checked either, so `exportLinks` ranks the plain `IGC` above it. A pilot who sees it can settle both with the panel's "Copy report", which lists every candidate link with its token masked), checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying. A `get` or `save` that throws (the network, a full disk) also ends the run, as an `XContestError` with code `network` or `save`, since the next season would most likely meet the same cause; a front end may offer to run again, which skips what was saved. Only a refusal is never offered again.
+Core reads the season picker on my-flights (every season the account has, so no year is ever guessed), finds each season's export link (`Download: IGC`; the page's notes say its table holds every claimed flight, non-public and rejected ones included, and some accounts also see an `ALL IGC` beside it while others don't, for a reason nobody has found yet; what it holds hasn't been checked either, so `exportLink` never picks it, see [ALL IGC](#all-igc)), checks the ZIP magic bytes, sanitizes the server's filename, and optionally cleans the archive. Seasons are fetched one after another with a short random pause. On a 401, 403 or 429 it stops instead of retrying. A `get` or `save` that throws (the network, a full disk) also ends the run, as an `XContestError` with code `network` or `save`, since the next season would most likely meet the same cause; a front end may offer to run again, which skips what was saved. Only a refusal is never offered again.
+
+### ALL IGC
+
+Known on 2026-12-22, all of it second-hand: free-flight-db's upload page tells pilots to click `ALL IGC` and shows a cropped picture of `Download: IGC | ALL IGC`. The maintainer's account has never shown it.
+
+- **What it holds isn't known.** The best guess, from its name: every season at once.
+- **When it shows isn't known.** The best guess: only below some number of flights, because one ZIP of everything grows too big. The maintainer's account, with 810 flights over 7 seasons, doesn't show it. If both guesses hold, each season's `IGC` is complete and nothing is missed.
+- **It is never fetched**, not even on a page without a plain `IGC`: every season at once would be saved as that one. "Copy report" and `probe` say when a page has it and where it leads (`allIgc`), with parameter names and no values.
+- **No warning to the pilot.** If the guesses hold, most accounts show the link and lack nothing, so a warning would be a false alarm for them.
+- **What would settle it:** from an account that shows it, whether its ZIP spans seasons. If it does, it could be a single download for a first backup. If it holds one season with more flights than `IGC`, use it instead.
 
 ### Bookmarklet
 

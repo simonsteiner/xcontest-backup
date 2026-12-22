@@ -208,3 +208,21 @@ test('downloadSeasons: a session that lapses mid-run stops it', async () => {
     code: 'not-logged-in',
   });
 });
+
+test('downloadSeasons: an ALL IGC beside the export is noted and never fetched', async () => {
+  const routes = account(YEARS, { empty: ['2024'], allIgc: ['2025', '2024'] });
+  const { get, calls } = fakeGet(routes);
+  const { files, save } = memory();
+  const results = await downloadSeasons(await listSeasons(get), { get, save, pause: noPause });
+
+  assert.deepEqual(
+    results.map((r) => [r.status, r.allIgc]),
+    [
+      ['saved', undefined],
+      ['saved', '/util/export/igc-all/ (token)'],
+      ['empty', '/util/export/igc-all/ (token)'],
+    ],
+  );
+  assert.equal(files.size, 2);
+  assert.ok(!calls.some((url) => url.includes('igc-all')));
+});

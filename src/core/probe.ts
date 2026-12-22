@@ -9,7 +9,7 @@
 
 import { getMyFlights, type Get } from './download.ts';
 import { metaCsp } from './html.ts';
-import { MY_FLIGHTS, exportLink, exportLinks, seasonLinks } from './xcontest.ts';
+import { MY_FLIGHTS, allIgc, exportLink, exportLinks, seasonLinks } from './xcontest.ts';
 import type { ExportLink, Season } from './xcontest.ts';
 
 export interface ProbeReport {
@@ -23,6 +23,8 @@ export interface ProbeReport {
   exportLinks: ExportLink[];
   /** What downloadSeasons would use for the season shown. */
   exportLink: ExportLink | undefined;
+  /** Where an ALL IGC beside it leads (allIgc), also when it is no plain link. */
+  allIgc: string | undefined;
 }
 
 const HEADERS = [
@@ -50,5 +52,6 @@ export async function probe(get: Get, from: string = MY_FLIGHTS): Promise<ProbeR
     seasons: seasonLinks(page.html, page.url),
     exportLinks: exportLinks(page.html, page.url),
     exportLink: exportLink(page.html, page.url),
+    allIgc: allIgc(page.html, page.url),
   };
 }

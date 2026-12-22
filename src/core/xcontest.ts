@@ -11,6 +11,9 @@ import { attr, decodeEntities, text } from './html.ts';
 /** The current season's my-flights. Older seasons prefix the year: /2025/world/en/my-flights/. */
 export const MY_FLIGHTS = 'https://www.xcontest.org/world/en/my-flights/';
 
+/** The label of the export only some accounts see; see allIgc. */
+const ALL_IGC = /^all igc$/i;
+
 /** Used when neither the server nor the URL offers a usable file name. */
 export const DEFAULT_NAME = 'xcontest-export.zip';
 
@@ -90,12 +93,7 @@ export function exportLinks(html: string, base: string): ExportLink[] {
     found.push({ href, text: text(inner), score });
   }
 
-  // On a tie, the link labelled just IGC first: that is the season export a
-  // real page showed. Some accounts also see an ALL IGC beside it, which scores
-  // the same; nobody has checked what it holds (every season in one archive?),
-  // so the checked one wins whichever comes first on the page.
-  const plain = (l: ExportLink): number => (/^igc$/i.test(l.text) ? 1 : 0);
-  return found.sort((a, b) => b.score - a.score || plain(b) - plain(a));
+  return found.sort((a, b) => b.score - a.score);
 }
 
 /**
@@ -103,9 +101,34 @@ export function exportLinks(html: string, base: string): ExportLink[] {
  *
  * A flight detail link is never the export, however well it scores: on a
  * page whose export is missing, it would otherwise win and download one track.
+ * Nor is an ALL IGC (allIgc): it may hold every season at once, which would
+ * then be saved as this one.
  */
 export function exportLink(html: string, base: string): ExportLink | undefined {
-  return exportLinks(html, base).find((l) => !/detail:/.test(l.href));
+  return exportLinks(html, base).find((l) => !/detail:/.test(l.href) && !ALL_IGC.test(l.text));
+}
+
+/**
+ * Where the page's ALL IGC control leads, when it has one: a path and the
+ * names of its parameters, never their values, which hold a download token.
+ * "a script" when it is no link.
+ *
+ * Only some accounts see it, and nobody has checked what it holds, so it is
+ * only put in the report.
+ */
+export function allIgc(html: string, base: string): string | undefined {
+  for (const [, , attrs = '', inner = ''] of html.matchAll(
+    /<(a|button)\b([^>]*)>([\s\S]*?)<\/\1>/gi,
+  )) {
+    if (!ALL_IGC.test(text(inner))) continue;
+    const raw = attr(attrs, 'href');
+    const href = raw && !/^(#|javascript:)/i.test(raw) ? resolve(raw, base) : undefined;
+    if (!href) return 'a script';
+    const { pathname, searchParams } = new URL(href);
+    const names = [...new Set(searchParams.keys())];
+    return names.length ? `${pathname} (${names.join(', ')})` : pathname;
+  }
+  return undefined;
 }
 
 /**
