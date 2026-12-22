@@ -5,6 +5,7 @@
 // touching xcontest.org; see docs/bookmarklet.md.
 //
 //   FAIL=2025:429 npm run serve:fixtures   answers 429 for the 2025 export
+//   ALL_IGC=2025 npm run serve:fixtures    2025 also shows an ALL IGC link
 //   LATEST=0.2.0 npm run serve:fixtures    latest.json says 0.2.0 is out
 
 import { createServer } from 'node:http';
@@ -20,6 +21,7 @@ const [failYear, failStatus] = (process.env.FAIL ?? '').split(':');
 const flights = (year) => [1, 2, 3].map((day) => `${year}-07-0${day}`);
 const routes = account(['2026', '2025', '2024', '2023'], {
   empty: ['2024'],
+  allIgc: (process.env.ALL_IGC ?? '').split(','),
   zip: (year) => exportZip(flights(year)),
 });
 const site = await buildSite({ base: `http://localhost:${PORT}/site/`, local: true });

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  allIgc,
   DEFAULT_NAME,
   exportLink,
   exportLinks,
@@ -39,6 +40,15 @@ test('exportLinks: a ZIP link still outranks one named only IGC', () => {
     exportLinks(html, BASE)[0].href,
     'https://www.xcontest.org/util/igc-zip/season:2026',
   );
+});
+
+test('exportLink: never an ALL IGC, beside the plain IGC in either order or alone', () => {
+  const igc = `<a href="/util/export/igc/?token=a">IGC</a>`;
+  const all = `<a href="/util/export/igc/?token=b&amp;all=1">ALL IGC</a>`;
+  for (const html of [`${igc} | ${all}`, `${all} | ${igc}`]) {
+    assert.equal(exportLink(html, BASE)?.text, 'IGC');
+  }
+  assert.equal(exportLink(all, BASE), undefined);
 });
 
 test('exportLinks: resolves relative hrefs and decodes entities', () => {
@@ -205,4 +215,22 @@ test('flightLogin: the login in a flight detail link, URL-decoded', () => {
     'kept as is when it will not decode',
   );
   assert.equal(flightLogin('/util/export/igc/?token=abc'), undefined);
+});
+
+test('allIgc: where ALL IGC leads, without the values of its parameters', () => {
+  const link = (attrs) =>
+    `<a href="${exportPath('2026')}">IGC</a> | <a ${attrs}><b>ALL</b> IGC</a>`;
+  assert.equal(
+    allIgc(link('href="/util/export/igc/?token=secret&amp;all=1"'), BASE),
+    '/util/export/igc/ (token, all)',
+  );
+  assert.equal(allIgc(link('href="/all-igc/"'), BASE), '/all-igc/');
+  for (const attrs of ['href="#"', 'href="javascript:all(12345)"', 'onclick="all(12345)"']) {
+    assert.equal(allIgc(link(attrs), BASE), 'a script');
+  }
+  assert.equal(allIgc('<button type="submit">All IGC</button>', BASE), 'a script');
+});
+
+test('allIgc: nothing on a page without one', () => {
+  assert.equal(allIgc(`<a href="${exportPath('2026')}">IGC</a>`, BASE), undefined);
 });

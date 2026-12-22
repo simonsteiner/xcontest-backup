@@ -121,3 +121,15 @@ test("rowStatus: a few words for the season's row in the panel", () => {
   assert.equal(rowStatus({ season, status: 'empty' }), 'nothing to export');
   assert.equal(rowStatus({ season, status: 'failed', reason: 'HTTP 503' }), 'failed: HTTP 503');
 });
+
+test('an ALL IGC beside the export shows in the report, without its token', async () => {
+  const { get } = fakeGet(account(['2026'], { allIgc: ['2026'] }));
+  const probed = formatProbe(await probe(get, `${ORIGIN}/world/en/my-flights/`));
+  assert.match(probed, /^ALL IGC beside it: \/util\/export\/igc-all\/ \(token\)$/m);
+
+  const season = { href: '', year: '2025', selected: false };
+  assert.equal(
+    formatResult({ season, status: 'empty', allIgc: 'a script' }, new Map()),
+    "2025: no export link on that season's page; ALL IGC beside it: a script",
+  );
+});

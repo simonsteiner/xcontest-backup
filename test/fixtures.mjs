@@ -41,15 +41,18 @@ export function exportPath(year) {
   return `/util/export/igc/?token=${exportToken(year)}`;
 }
 
-/** A my-flights page: picker, one flight's own IGC link, and the season export unless empty. */
-export function myFlightsPage({ years, shown, exportHref }) {
+/** A my-flights page: picker, one flight's own IGC link, the season export unless empty, and `allIgc`, more markup beside it. */
+export function myFlightsPage({ years, shown, exportHref, allIgc = '' }) {
   return `<!DOCTYPE html><html><head><title>My flights :: World XContest ${shown}</title></head>
 <body>
   ${seasonPicker(years, shown)}
   <table><tr><td><a href="/world/en/flights/detail:${PILOT}/1.8.${shown}/09:28">IGC</a></td></tr></table>
-  ${exportHref ? `<a href="${exportHref}">IGC</a>` : ''}
+  ${exportHref ? `<a href="${exportHref}">IGC</a>` : ''} ${allIgc}
 </body></html>`;
 }
+
+/** An ALL IGC link, its address and token invented. */
+export const ALL_IGC = '<a href="/util/export/igc-all/?token=fixture-all-token">ALL IGC</a>';
 
 /** Bytes that start like a ZIP. */
 export function zipBytes(size = 64) {
@@ -116,14 +119,24 @@ export function fakeGet(routes) {
 
 /**
  * Routes for an account with `years`, each season exporting a ZIP unless
- * listed in `empty`. `zip(year)` makes the export's bytes.
+ * listed in `empty`. `zip(year)` makes the export's bytes. The seasons in
+ * `allIgc` also show an ALL IGC link, whose address is a guess: no one here
+ * has seen a real one.
  */
-export function account(years, { empty = [], zip = () => zipBytes() } = {}) {
+export function account(years, { empty = [], allIgc = [], zip = () => zipBytes() } = {}) {
   const routes = {};
   for (const y of years) {
     const exportHref = empty.includes(y) ? undefined : exportPath(y);
     routes[ORIGIN + seasonPath(y, years[0])] = (url) =>
-      respond(url, myFlightsPage({ years, shown: y, exportHref }));
+      respond(
+        url,
+        myFlightsPage({
+          years,
+          shown: y,
+          exportHref,
+          allIgc: allIgc.includes(y) ? ALL_IGC : '',
+        }),
+      );
     if (exportHref) {
       routes[ORIGIN + exportHref] = (url) =>
         respond(url, zip(y), {
