@@ -20,7 +20,9 @@ import {
 } from '../core/download.ts';
 import { probe } from '../core/probe.ts';
 import { isCurrentSeason, zipEntries, type Season } from '../core/xcontest.ts';
+import { FREE_FLIGHT_DB, postTo } from '../core/upload.ts';
 import { CLEAN_FIELDSET, cleanChoice } from './clean-options.ts';
+import { UPLOAD_FIELDSET, uploadChoice } from './upload-options.ts';
 import { BUSY, REFUSED } from './host.ts';
 import { fit } from './fit.ts';
 import { STYLE } from './panel-style.ts';
@@ -30,6 +32,7 @@ import {
   canPickFolder,
   filesIn,
   pickFolder,
+  readFrom,
   saveAsDownload,
   saveToFolder,
   type Folder,
@@ -48,6 +51,7 @@ const TEMPLATE = `
   <p class="lead" role="status">Reading your seasons from My flights…</p>
   <ul hidden></ul>
   ${CLEAN_FIELDSET}
+  ${UPLOAD_FIELDSET}
   <div class="actions" hidden>
     <button class="go" type="button"></button>
     <button class="alt" type="button" hidden>Save as downloads instead</button>
@@ -69,6 +73,8 @@ interface Row {
 export interface PanelOptions {
   /** The install page, where latest.json says which version is newest. */
   site: string;
+  /** Where uploads go; Free Flight Database unless a test or the fixture server's build says otherwise. */
+  database?: string;
   /** The wait before each request; downloadSeasons' 1 to 3 s unless a test passes another. */
   pause?: () => Promise<void>;
 }
@@ -85,7 +91,7 @@ export function openPanel(version: string, options: PanelOptions): void {
     host.style.setProperty(name, value);
   }
   document.body.append(host);
-  void panel(root, host, version, options.pause);
+  void panel(root, host, version, options);
   void offerUpdate(root, version, options.site);
 }
 
@@ -93,7 +99,7 @@ async function panel(
   root: ShadowRoot,
   host: HTMLElement,
   version: string,
-  pause: PanelOptions['pause'],
+  { pause, database = FREE_FLIGHT_DB }: PanelOptions,
 ): Promise<void> {
   const $ = <T extends HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
   const lead = $('.lead');
@@ -104,6 +110,7 @@ async function panel(
   const close = $<HTMLButtonElement>('.close');
   const copy = $<HTMLButtonElement>('.copy');
   const choice = cleanChoice(root, version);
+  const publish = uploadChoice(root, () => update());
   $('.version').textContent = `v${version}`;
 
   const say = (text: string, tone?: 'error'): void => {
@@ -156,6 +163,8 @@ async function panel(
   const update = (): void => {
     const n = rows.filter((r) => r.box.checked).length;
     const seasons = `${n} ${n === 1 ? 'season' : 'seasons'}`;
+    const upload = publish.read();
+    const also = upload === 'on' ? ', then upload the flights' : '';
     if (running) {
       go.textContent = 'Stop';
       go.dataset.stop = '';
@@ -164,17 +173,20 @@ async function panel(
       go.textContent =
         n === 0
           ? 'Tick a season to download'
-          : folderPicker && !folder
-            ? `Choose a folder and download ${seasons}`
-            : folder
-              ? `Download ${seasons} to ${folder.name}`
-              : `Download ${seasons}`;
+          : upload === 'unagreed'
+            ? 'Agree to CC0 to upload'
+            : folderPicker && !folder
+              ? `Choose a folder and download ${seasons}${also}`
+              : folder
+                ? `Download ${seasons} to ${folder.name}${also}`
+                : `Download ${seasons}${also}`;
     }
-    go.disabled = refused || (!running && n === 0);
+    go.disabled = refused || (!running && (n === 0 || upload === 'unagreed'));
     alt.hidden = !folderPicker || !!running || !!folder;
     alt.disabled = go.disabled;
     for (const r of rows) r.box.disabled = !!running;
     choice.lock(!!running);
+    publish.lock(!!running);
   };
 
   // One request: my-flights, for the season list and the report.
@@ -205,18 +217,20 @@ async function panel(
     : 'Each season saves as a normal download, and your browser may ask once to allow several. One request at a time, with a short pause between them.';
   list.hidden = hint.hidden = copy.hidden = false;
   choice.show();
+  publish.show();
   $('.actions').hidden = false;
   update();
 
   const run = async (toFolder: boolean): Promise<void> => {
     const picked = rows.filter((r) => r.box.checked);
-    if (running || !picked.length) return;
+    const upload = publish.read();
+    if (running || !picked.length || upload === 'unagreed') return;
     // Taken before the first await, so a double-click can't start a second
     // run alongside this one, and Close and the bookmark wait for it.
     const stop = (running = new AbortController());
     update();
     const clean = choice.read();
-    report.push(`clean: ${choice.describe()}`);
+    report.push(`clean: ${choice.describe()}`, `upload: ${upload}`);
 
     const files = new Map<string, number | undefined>();
     const results: SeasonResult[] = [];
@@ -237,6 +251,7 @@ async function panel(
           if (!folder) return; // the pilot closed the picker
           save = saveToFolder(folder);
         }
+        const from = folder;
         const counting: Save = async (name, bytes) => {
           files.set(name, zipEntries(bytes));
           await save(name, bytes);
@@ -253,6 +268,14 @@ async function panel(
             signal: stop.signal,
             pause,
             clean,
+            ...(upload === 'on' && {
+              upload: {
+                // Wrapped: a browser's fetch must be called on the window.
+                post: postTo(database, (url, init) => fetch(url, init), stop.signal),
+                read: (name: string) =>
+                  from ? readFrom(from, name) : Promise.reject(new Error('no folder')),
+              },
+            }),
             onProgress: (p) => {
               if (p.type === 'start') {
                 current = picked[p.index];
@@ -260,18 +283,19 @@ async function panel(
                 say(`Season ${p.season.year ?? 'shown'}, ${p.index + 1} of ${p.total}.`);
                 return;
               }
+              if (p.type === 'upload') {
+                if (current) setStatus(current, `uploading ${p.flight} of ${p.total}…`, 'busy');
+                return;
+              }
               const { result } = p;
+              const failed = result.status === 'failed' || result.upload?.reason !== undefined;
               results.push(result);
               report.push(formatResult(result, files));
               if (!current) return;
               const where = toFolder ? 'folder' : 'downloads';
-              setStatus(
-                current,
-                rowStatus(result, files, where),
-                result.status === 'failed' ? 'error' : 'done',
-              );
+              setStatus(current, rowStatus(result, files, where), failed ? 'error' : 'done');
               // Done with it: a second click only sends what is left.
-              if (result.status !== 'failed') current.box.checked = false;
+              if (!failed) current.box.checked = false;
               current = undefined;
             },
           },
@@ -356,6 +380,7 @@ function summary(results: readonly SeasonResult[], folder: Folder | undefined): 
     count('skipped') && `${count('skipped')} already there`,
     count('empty') && `${count('empty')} with nothing to export`,
     count('failed') && `${count('failed')} failed (still ticked: click Download to try again)`,
+    ...uploadParts(results),
   ].filter(Boolean);
   // The browser may still block a download after we hand it over.
   const blocked =
@@ -363,6 +388,18 @@ function summary(results: readonly SeasonResult[], folder: Folder | undefined): 
       ? ' If your browser blocked some, tick those seasons and click Download again.'
       : '';
   return `Done: ${parts.join(', ')}.${blocked}`;
+}
+
+/** The uploads of a run in a few words, or nothing when none was asked for. */
+function uploadParts(results: readonly SeasonResult[]): string[] {
+  const uploads = results.flatMap((r) => (r.upload ? [r.upload] : []));
+  if (!uploads.length) return [];
+  const online = uploads.reduce((n, u) => n + u.added + u.known, 0);
+  const failed = uploads.some((u) => u.reason !== undefined);
+  return [
+    `${online} ${online === 1 ? 'flight' : 'flights'} on Free Flight Database`,
+    ...(failed ? ['some not uploaded (still ticked: click Download to try again)'] : []),
+  ];
 }
 
 /** The session cookie rides along because the request is same-origin. */

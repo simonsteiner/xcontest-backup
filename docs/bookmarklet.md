@@ -9,6 +9,7 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 - **The panel** (`src/bookmarklet/panel.ts`) sits in a shadow root. One request to the current season's my-flights lists every season, all ticked. One button downloads the ticked ones through `downloadSeasons`: one request at a time, a 1 to 3 s pause before each, a stop at the first refusal.
 - **Saving** (`src/bookmarklet/save.ts`): on Chromium the pilot picks a folder once and every ZIP is written there. A past season whose export is already in the folder is skipped without a request, so a second click resumes. The current season is always fetched again, and so is a past season whose file was written before the season closed (on 1 November of its year: a World XContest season runs 1 October to 30 September and takes claims for 14 days after a flight, `seasonClosed`), since it may lack the last flights. An empty file, which an unfinished write leaves, doesn't count, nor does another pilot's export in a shared folder: once the run has saved one export it knows the pilot's login from the name, and before that a saved export counts only if every export in the folder names the same login (`doneAlready`). Elsewhere, or with "Save as downloads instead", each ZIP is a normal download, and a season counts as sent to the browser, which may still block it.
 - **Also save a copy without personal data** (`src/bookmarklet/clean-options.ts`; "Remove personal data" in 0.3.0), off until ticked. Ticking it shows what goes, that the result is pseudonymous, and the contributor ID this browser keeps in its storage for xcontest.org. A ticked run saves each export as it came and, beside it, the cleaned `xcontest-<year>-clean.zip` with a `manifest.json` ([ADR 0005](adr/0005-what-cleaning-removes.md)); a season is done for it once both are in the folder. "Copy report" says `clean: on` and leaves the ID out.
+- **Also publish on Free Flight Database** (`src/bookmarklet/upload-options.ts`), off until ticked; the button then waits for the CC0 box too. After a season is saved, its flights are cleaned and sent one by one (`src/core/upload.ts`), and their links saved as `xcontest-<year>-free-flight-db.csv`. A season already in the folder is read from there ([ADR 0006](adr/0006-publishing-on-free-flight-database.md)). "Copy report" says `upload: on` and holds no links.
 - **Newer version**: the panel asks the install site for `latest.json` (`src/bookmarklet/version.ts`), without cookies, and links to the install page when a newer version is out ([ADR 0003](adr/0003-ask-pages-for-the-latest-version.md)). `LATEST=0.2.0 npm run serve:fixtures` fakes one.
 - **Copy report** copies a redacted report (the probe of my-flights and a line per season) for a bug report.
 - **ALL IGC**: a season's page may also offer one. It is never fetched, only noted in the report ([why](plan/261219-xcontest-backup.md#all-igc)). `ALL_IGC=2025 npm run serve:fixtures` shows one.
@@ -19,6 +20,7 @@ The bookmark a pilot drags from the install page. It replaced the [checkpoint 2 
 |---|---|---|
 | A season page or export answers some other error, or isn't a ZIP | Goes on | That row says why; it stays ticked |
 | 401, 403, 429, or a bounce to the login form | Stops | The button stays off, and another click on the bookmark only alerts until the page is reloaded |
+| An upload fails | Goes on without uploading | That row says why; it stays ticked, as do the seasons not sent |
 | The network drops, or a save fails | Stops | Says why; clicking again sends only what is left |
 | The pilot presses Stop | Cancels the request in flight and sends nothing more | Clicking again sends only what is left |
 
@@ -33,6 +35,8 @@ Finished seasons are unticked as they complete, so "what is left" holds for plai
 ```bash
 npm run serve:fixtures                  # or FAIL=2025:429 npm run serve:fixtures
 ```
+
+`UPLOAD=503 npm run serve:fixtures` makes every upload fail. The server stands in for Free Flight Database too, at `http://127.0.0.1:8787/flights`, so uploads are cross-origin as the real ones are and publish nothing.
 
 The server builds the site in memory with a bookmark that loads `backup.js` from localhost. It serves the invented account from `test/fixtures.mjs` (2026, 2025 and 2023 with three invented flights each, personal data included, from `test/igc-fixtures.mjs`; 2024 with nothing to export) and the install page at <http://localhost:8787/site/>. Drag the bookmark from there, open <http://localhost:8787/world/en/my-flights/> and click it.
 

@@ -26,6 +26,7 @@ export interface Folder {
     name: string,
     options?: { create: boolean },
   ): Promise<{
+    getFile(): Promise<{ arrayBuffer(): Promise<ArrayBuffer> }>;
     createWritable(): Promise<{
       write(data: Uint8Array<ArrayBuffer>): Promise<void>;
       close(): Promise<void>;
@@ -75,6 +76,12 @@ export async function filesIn(folder: Folder): Promise<SavedFile[]> {
   return files;
 }
 
+/** Read a file of `folder`, for downloadSeasons' `upload`. */
+export async function readFrom(folder: Folder, name: string): Promise<Uint8Array> {
+  const file = await (await folder.getFileHandle(name)).getFile();
+  return new Uint8Array(await file.arrayBuffer());
+}
+
 /**
  * Write each ZIP into `folder`, replacing a file of the same name. The browser
  * writes to a temporary file and swaps it in on close. Asking for the file
@@ -105,7 +112,8 @@ export function saveToFolder(folder: Folder): Save {
 
 /** An ordinary download, named by the server. The browser may ask once to allow several. */
 export const saveAsDownload: Save = async (name, bytes) => {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+  const type = name.endsWith('.csv') ? 'text/csv' : 'application/zip';
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;

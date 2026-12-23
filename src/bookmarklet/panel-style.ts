@@ -30,7 +30,7 @@ ul { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(-
 li { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 44px; border-bottom: 1px solid var(--line); }
 li label { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none; cursor: pointer; }
-input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: inherit; }
+input[type='checkbox'] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: inherit; }
 .year { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .tag { color: var(--muted); font-size: 12px; }
 .status { min-width: 0; color: var(--muted); font-size: 13px; text-align: right;
@@ -38,12 +38,14 @@ input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: var
 .status[data-tone='done'] { color: var(--accent); font-weight: 550; }
 .status[data-tone='error'] { color: var(--error); font-weight: 550; }
 .status[data-tone='busy'] { color: var(--ink); }
-.clean { margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
-.clean label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
-.clean .more { margin-left: 28px; }
-.clean .more p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-.clean code { font-size: 12px; user-select: all; }
-.clean:disabled label { cursor: not-allowed; opacity: 0.55; }
+.option { margin: 12px 0 0; padding: 0; border: 0; min-width: 0; }
+.option label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.option .more { margin-left: 28px; }
+.option .more p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.option .more label { margin-top: 6px; }
+.option a { color: var(--accent); }
+.option code { font-size: 12px; user-select: all; }
+.option:disabled label { cursor: not-allowed; opacity: 0.55; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 button { font: inherit; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
   transition: background-color 150ms ease-out, color 150ms ease-out; }

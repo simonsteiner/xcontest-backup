@@ -326,12 +326,14 @@ test('parse: commands, --year in either form, and what is wrong', () => {
     years: [],
     out: undefined,
     clean: false,
+    upload: false,
   });
   assert.deepEqual(parse(['--year', '2024,2025', '--year', '2026', '--out', 'x']), {
     command: 'download',
     years: ['2024', '2025', '2026'],
     out: 'x',
     clean: false,
+    upload: false,
   });
   assert.equal(parse(['logout']).command, 'logout');
   assert.equal(parse(['-v']).command, 'version');

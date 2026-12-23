@@ -63,6 +63,23 @@ export interface CleanExport {
   flights: number;
 }
 
+/** The names of the IGC files in `zip`. Throws on an archive fflate can't read. */
+export function igcPaths(zip: Uint8Array): string[] {
+  const paths: string[] = [];
+  unzipSync(zip, {
+    filter: ({ name }) => {
+      if (/\.igc$/i.test(name)) paths.push(name);
+      return false;
+    },
+  });
+  return paths;
+}
+
+/** One file of `zip`, inflated alone, so a season is never in memory whole. */
+export function fileIn(zip: Uint8Array, path: string): Uint8Array | undefined {
+  return unzipSync(zip, { filter: ({ name }) => name === path })[path];
+}
+
 /**
  * Every IGC file in `zip`, cleaned, then the manifest. Anything else in the
  * archive (none was seen in a real export) is left out, as it was not
@@ -77,14 +94,7 @@ export async function cleanExport(
   { contributor, tool }: CleanOptions,
   season?: string,
 ): Promise<CleanExport> {
-  const paths: string[] = [];
-  unzipSync(zip, {
-    filter: ({ name }) => {
-      if (/\.igc$/i.test(name)) paths.push(name);
-      return false;
-    },
-  });
-
+  const paths = igcPaths(zip);
   const chunks: Uint8Array[] = [];
   let failed: Error | null = null;
   const archive = new Zip((err, chunk) => {
@@ -100,7 +110,7 @@ export async function cleanExport(
 
   const names = new Set<string>();
   for (const path of paths) {
-    const data = unzipSync(zip, { filter: ({ name }) => name === path })[path];
+    const data = fileIn(zip, path);
     if (!data) continue;
     const cleaned = cleanIgc(data);
     const name = await flightName(path, cleaned);

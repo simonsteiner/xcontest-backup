@@ -39,4 +39,5 @@ A cleaned file has to stay a valid IGC file that every viewer opens, and stay wo
 - A cleaned season saved before still counts as done. To clean it again, move the old file out of the folder. A `-clean` ZIP from 0.4.0 or before may still hold a serial or a profile line; its manifest names the version that cleaned it.
 - The B records stay byte for byte, so a project that spots duplicates by the fixes alone (free-flight-db hashes the first 35 characters of each B record) recognises a cleaned flight and its original as one.
 - A folder from a clean run holds the pilot's name in the original exports. Only the `-clean` ZIPs are for sharing, and the README and the install page say so.
+- A pilot can also have the cleaned flights published ([ADR 0006](0006-publishing-on-free-flight-database.md)). The contributor ID stays out of that.
 - `backup.js` grows from about 20 kB to about 40 kB.

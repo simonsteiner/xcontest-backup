@@ -9,6 +9,7 @@
 - **Downloading** is `downloadSeasons` from `src/core`, as in the bookmarklet: one request at a time, a 1 to 3 s pause before each, a stop at the first refusal. `get` is plain `fetch` with the cookie and the browser's User-Agent. Without a saved session, a person at the terminal is asked to paste one (saved once my-flights answers logged in); a script is told to run `session`.
 - **The folder** (`src/cli/folder.ts`) is `--out`, or the current folder. Each ZIP is written as `<name>.part` and renamed when complete. Skipping works as in the bookmarklet's folder: a past season whose export is there, written after the season closed and naming the pilot's login, is skipped without a request.
 - **`--clean`** passes `clean` to `downloadSeasons`, which saves each season's export as it came and, beside it, `xcontest-<year>-clean.zip` with a `manifest.json` ([ADR 0005](adr/0005-what-cleaning-removes.md)). The contributor ID in it is made once and kept as `contributor-id` in the config folder (`src/cli/contributor.ts`); the run prints it, and says the result is pseudonymous, not anonymous.
+- **`--upload --cc0`** passes `upload` to `downloadSeasons`, which sends each season's flights, cleaned, to Free Flight Database and saves their links ([ADR 0006](adr/0006-publishing-on-free-flight-database.md)). Without `--cc0` it prints what publishing means and sends nothing. With `XCONTEST_BACKUP_FIXTURES`, uploads go to the fixture server.
 - **`probe`** prints the same redacted report as the panel's "Copy report" (`src/core/report.ts`).
 
 ## How a run ends
@@ -17,10 +18,11 @@
 |---|---|---|
 | Every season saved, skipped or empty | 0 | `Done: …` |
 | A season failed (an odd status, not a ZIP), the rest went on | 1 | that season's line, and `run again to retry them` |
+| An upload failed; every season is still saved | 1 | why, on that season's line, and `run again to send them` |
 | 401 or a bounce to the login form | 1 | the session isn't logged in: run `session` with a fresh copy |
 | 403 or 429 | 1 | nothing more was sent; try again later |
 | The network drops, or a write fails | 1 | why, and that running it again fetches the rest |
-| `--year` names a season the account lacks, or a bad option | 2 | the seasons there are, or the usage |
+| `--year` names a season the account lacks, a bad option, or `--upload` without `--cc0` | 2 | the seasons there are, or the usage |
 | Ctrl-C | 130 | stopped; running it again fetches the rest |
 
 ## The executables

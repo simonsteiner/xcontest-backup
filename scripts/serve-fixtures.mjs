@@ -2,15 +2,19 @@
 // account from test/fixtures.mjs (2026, 2025 and 2023 with exports, 2024
 // empty) and, under /site/, the install page with a bookmark that loads
 // backup.js from here. For trying the bookmarklet in a real browser without
-// touching xcontest.org; see docs/bookmarklet.md.
+// touching xcontest.org; see docs/bookmarklet.md. POST /flights stands in for
+// Free Flight Database and prints what it gets; the database forgets on exit.
 //
 //   FAIL=2025:429 npm run serve:fixtures   answers 429 for the 2025 export
 //   ALL_IGC=2025 npm run serve:fixtures    2025 also shows an ALL IGC link
+//   UPLOAD=503 npm run serve:fixtures      every upload answers 503
 //   LATEST=0.2.0 npm run serve:fixtures    latest.json says 0.2.0 is out
 
 import { createServer } from 'node:http';
+import { buffer } from 'node:stream/consumers';
 
 import { ORIGIN, account } from '../test/fixtures.mjs';
+import { freeFlightDb } from '../test/free-flight-db.mjs';
 import { exportZip } from '../test/igc-fixtures.mjs';
 import { buildSite } from './build.mjs';
 
@@ -28,8 +32,24 @@ const site = await buildSite({ base: `http://localhost:${PORT}/site/`, local: tr
 if (process.env.LATEST)
   site.files.set('latest.json', JSON.stringify({ version: process.env.LATEST }));
 
+const db = freeFlightDb({
+  fail: () => process.env.UPLOAD && new Response('', { status: Number(process.env.UPLOAD) }),
+});
+/** The headers the real database answers other sites with. */
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'POST',
+  'access-control-allow-headers': 'content-type',
+};
+
 createServer(async (req, res) => {
   const path = new URL(req.url ?? '/', ORIGIN).pathname;
+  if (path === '/flights') {
+    if (req.method === 'OPTIONS') return res.writeHead(204, CORS).end();
+    const answer = await db.post(await buffer(req));
+    console.log(`upload: ${answer.status}, cookie ${req.headers.cookie ? 'SENT' : 'none'}`);
+    return res.writeHead(answer.status, CORS).end(await answer.text());
+  }
   if (path.startsWith('/site/')) {
     const rest = path.slice('/site/'.length);
     const file = site.files.get(rest === '' || rest.endsWith('/') ? `${rest}index.html` : rest);
