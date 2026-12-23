@@ -9,6 +9,7 @@
 
 import type { SavedExport, SeasonResult } from './download.ts';
 import type { ProbeReport } from './probe.ts';
+import type { UploadResult } from './upload.ts';
 import { flightLogin } from './xcontest.ts';
 
 export interface Browser {
@@ -93,6 +94,18 @@ export function savedCount(saved: SavedExport, files: number | undefined): strin
   return files === undefined ? undefined : `${files} ${files === 1 ? 'file' : 'files'}`;
 }
 
+/** A season's upload in a few words, for its line in the panel, the CLI and the report. */
+export function uploadStatus({ added, known, rejected, reason }: UploadResult): string {
+  const counts = [
+    `${added} uploaded`,
+    known && `${known} already online`,
+    rejected && `${rejected} refused as no valid flight`,
+  ].filter(Boolean);
+  const sent = added + known + rejected > 0;
+  if (reason === undefined) return counts.join(', ');
+  return `${sent ? `${counts.join(', ')}, then ` : ''}upload failed: ${reason}`;
+}
+
 /** "15.9 MB", or "412 kB" below a tenth of a megabyte, in the pilot's own number format. */
 export function formatSize(bytes: number): string {
   const small = bytes < 100_000;
@@ -105,6 +118,14 @@ export function formatSize(bytes: number): string {
 
 /** A season's outcome as a line of the report. `files` counts each saved ZIP's entries, by name. */
 export function formatResult(
+  result: SeasonResult,
+  files: ReadonlyMap<string, number | undefined>,
+): string {
+  const upload = result.upload ? `; ${uploadStatus(result.upload)}` : '';
+  return `${formatOutcome(result, files)}${upload}`;
+}
+
+function formatOutcome(
   result: SeasonResult,
   files: ReadonlyMap<string, number | undefined>,
 ): string {

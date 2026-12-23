@@ -8,6 +8,13 @@
 
 import { cleanExport, cleanName, type CleanOptions } from './clean.ts';
 import {
+  linksName,
+  uploadExport,
+  uploadedAlready,
+  type Post,
+  type UploadResult,
+} from './upload.ts';
+import {
   MY_FLIGHTS,
   allIgc,
   exportLink,
@@ -81,7 +88,12 @@ interface Offer {
   allIgc?: string;
 }
 
-export type SeasonResult =
+export type SeasonResult = SeasonOutcome & {
+  /** What became of its flights on Free Flight Database, when they were sent this time. */
+  upload?: UploadResult;
+};
+
+type SeasonOutcome =
   /** The original first, then the cleaned export; only the ones the destination didn't hold. */
   | ({ season: Season; status: 'saved'; exports: SavedExport[] } & Offer)
   /** A past season whose exports the destination already holds; no request was made. */
@@ -92,6 +104,7 @@ export type SeasonResult =
 
 export type Progress =
   | { type: 'start'; season: Season; index: number; total: number }
+  | { type: 'upload'; season: Season; flight: number; total: number }
   | { type: 'done'; result: SeasonResult };
 
 /** A file the destination already holds. */
@@ -127,6 +140,18 @@ export interface DownloadOptions {
    * is saved again. Undefined saves the export as it comes, and nothing else.
    */
   clean?: CleanOptions;
+  /**
+   * Also publish each season's flights, cleaned, on Free Flight Database
+   * (upload.ts), and save their links beside the export. A past season whose
+   * links are in `saved` was sent whole and isn't sent again. The backup
+   * comes first: a failed upload is said in the season's result and never
+   * ends the run.
+   */
+  upload?: {
+    post: Post;
+    /** Read a file named in `saved`, to send a season the run doesn't download again. */
+    read: (name: string) => Promise<Uint8Array>;
+  };
 }
 
 /**
@@ -184,7 +209,16 @@ export function pickSeasons(seasons: readonly Season[], which: Selection): Seaso
  */
 export async function downloadSeasons(
   seasons: readonly Season[],
-  { get, save, saved = [], signal, pause = politePause, onProgress, clean }: DownloadOptions,
+  {
+    get,
+    save,
+    saved = [],
+    signal,
+    pause = politePause,
+    onProgress,
+    clean,
+    upload,
+  }: DownloadOptions,
 ): Promise<SeasonResult[]> {
   const paced: Get = async (url) => {
     stopIfAborted(signal);
@@ -192,12 +226,30 @@ export async function downloadSeasons(
     stopIfAborted(signal);
     return get(url);
   };
-  const exports = [...saved].flatMap(({ name, modified }) => {
+  const files = [...saved];
+  const exports = files.flatMap(({ name, modified }) => {
     const parsed = exportName(name);
     return parsed && modified >= seasonClosed(parsed.year) ? [{ name, ...parsed }] : [];
   });
   // Learned from the first export this run saves; the server names the pilot.
   let pilot: string | undefined;
+
+  /** Send a season's flights and save their links. Throws only when the pilot stops, or a save fails. */
+  const send = async (season: Season, zip: Uint8Array, post: Post): Promise<UploadResult> => {
+    const { result, links } = await uploadExport(zip, {
+      post,
+      signal,
+      onFlight: (flight, total) => onProgress?.({ type: 'upload', season, flight, total }),
+    });
+    if (links) {
+      const name = linksName(season.year, result.reason === undefined);
+      await saveAs(save, name, new TextEncoder().encode(links));
+    }
+    stopIfAborted(signal);
+    return result;
+  };
+  // Set once the database can't be reached or refuses: the backup goes on without it.
+  let down: string | undefined;
 
   const results: SeasonResult[] = [];
   for (const [index, season] of seasons.entries()) {
@@ -212,13 +264,32 @@ export async function downloadSeasons(
         : undefined;
     const original = done(false);
     const cleaned = clean && done(true);
+    let zip: Uint8Array | undefined;
     const result: SeasonResult =
       original && (!clean || cleaned)
         ? { season, status: 'skipped', names: cleaned ? [original, cleaned] : [original] }
         : await downloadSeason(season, paced, save, {
             original: !original,
             clean: cleaned ? undefined : clean,
+            onZip: (bytes) => (zip = bytes),
           });
+    const sent = original && season.year !== undefined && uploadedAlready(files, season.year);
+    if (upload && !sent && (zip || result.status === 'skipped')) {
+      if (down === undefined) {
+        try {
+          zip ??= await upload.read(original!);
+        } catch (err) {
+          result.upload = {
+            ...NOTHING_SENT,
+            reason: `could not read ${original}: ${message(err)}`,
+          };
+        }
+        if (zip) result.upload = await send(season, zip, upload.post);
+        if (result.upload?.down) down = result.upload.reason;
+      } else {
+        result.upload = { ...NOTHING_SENT, reason: `not sent, as ${down}` };
+      }
+    }
     if (result.status === 'saved') {
       for (const { name } of result.exports) pilot ??= exportName(name)?.pilot;
     }
@@ -251,10 +322,14 @@ export function doneAlready(
   return exports.find((e) => e.year === year && ours(e))?.name;
 }
 
+const NOTHING_SENT = { added: 0, known: 0, rejected: 0 };
+
 /** Which of a season's exports to save: the original, the cleaned one, or both. */
 interface Wanted {
   original: boolean;
   clean: CleanOptions | undefined;
+  /** Called with the export as it came, once it is known to be a ZIP. */
+  onZip: (bytes: Uint8Array) => void;
 }
 
 async function downloadSeason(
@@ -281,6 +356,7 @@ async function downloadSeason(
     return { season, status: 'failed', reason: `not a ZIP (${bytes.length} bytes)` };
   }
 
+  wanted.onZip(bytes);
   const exports: SavedExport[] = [];
   if (wanted.original) {
     const fallback = season.year ? `xcontest-${season.year}.zip` : undefined;

@@ -43,7 +43,8 @@ npm run build:cli  # _build/cli/: the CLI as one executable for this OS
 - **Never automate the XContest login** or try to pass its Turnstile check ([ADR 0001](docs/adr/0001-a-person-logs-in.md)). A person logs in; the tool uses the session afterwards.
 - **Only the pilot's own my-flights and exports.** No crawling of other pilots, rankings or flight lists.
 - **One request at a time, paused, and stop on a refusal** (401, 403, 429). Never add retries for those.
-- **Never send the session anywhere but XContest.** The CLI's `get` only goes to my-flights' own origin, and `XCONTEST_BACKUP_FIXTURES` only takes a localhost address.
+- **Never send the session anywhere but XContest.** The CLI's `get` only goes to my-flights' own origin, and `XCONTEST_BACKUP_FIXTURES` only takes a localhost address. Uploads go through their own `postTo` (`src/core/upload.ts`), without cookies.
+- **Never upload unless the pilot asked for it and agreed to CC0**, never a flight that wasn't cleaned, and nothing but flights ([ADR 0006](docs/adr/0006-publishing-on-free-flight-database.md)). Try uploads against the fixture server only: Free Flight Database is public.
 - **Never commit real XContest pages, exports, IGC files, cookies or pilot names.** Fixtures are invented.
 - **A published `backup.js` never changes.** Bookmarks pin it by hash; a change ships as a new version in `package.json` and a new tag ([docs/release.md](docs/release.md)).
 - **Never delete a GitHub Release or its `backup.js`.** The next Pages deploy would drop that version, and every bookmark that loads it stops working ([ADR 0002](docs/adr/0002-old-versions-live-on-releases.md)).

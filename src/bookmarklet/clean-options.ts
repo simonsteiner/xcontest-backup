@@ -7,7 +7,7 @@
 import { isContributorId, newContributorId, type CleanOptions } from '../core/clean.ts';
 
 export const CLEAN_FIELDSET = `
-<fieldset class="clean" hidden>
+<fieldset class="option clean" hidden>
   <label><input type="checkbox" name="clean"> Also save a copy without personal data</label>
   <div class="more" hidden>
     <p>Pilot, co-pilot, competition ID, glider registration, site, logger serial, comments, task and signature go; the track stays whole. Each flight is named after its date and content, and the season saves as xcontest-&lt;year&gt;-clean.zip, beside the export as XContest sent it, which stays your backup.</p>

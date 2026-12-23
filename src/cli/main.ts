@@ -17,11 +17,19 @@ import {
   type SeasonResult,
 } from '../core/download.ts';
 import { probe } from '../core/probe.ts';
-import { formatProbe, formatSize, pilotNames, redact, savedCount } from '../core/report.ts';
+import {
+  formatProbe,
+  formatSize,
+  pilotNames,
+  redact,
+  savedCount,
+  uploadStatus,
+} from '../core/report.ts';
 import { MY_FLIGHTS, zipEntries } from '../core/xcontest.ts';
+import { FREE_FLIGHT_DB, postTo } from '../core/upload.ts';
 import { USAGE, parse, type Args } from './args.ts';
 import { contributorId } from './contributor.ts';
-import { savedIn, saveInto } from './folder.ts';
+import { readFrom, savedIn, saveInto } from './folder.ts';
 import {
   configDir,
   deleteSession,
@@ -61,6 +69,9 @@ It holds your login, not your password: keep it to yourself.`;
 
 export const CLEAN_NOTE =
   'Also saving each season with personal data out of every flight, as xcontest-<year>-clean.zip; the track stays whole. The result is pseudonymous, not anonymous: each flight can still be matched to its public XContest flight by its date and track.';
+
+export const UPLOAD_NOTE =
+  'Also publishing every flight on https://free-flight-db.org, as Anonymous and with personal data out. Each season saves its links as xcontest-<year>-free-flight-db.csv: keep them, you need them to ask for a removal (https://free-flight-db.org/privacy).';
 
 /** Runs one command; the exit code. */
 export async function run(io: Io): Promise<number> {
@@ -110,7 +121,7 @@ export async function run(io: Io): Promise<number> {
 async function download(
   io: Io,
   dir: string,
-  { years, clean }: Pick<Args, 'years' | 'clean'>,
+  { years, clean, upload }: Pick<Args, 'years' | 'clean' | 'upload'>,
   out: string,
 ): Promise<number> {
   const { session, pasted } = await sessionToUse(io, dir);
@@ -132,6 +143,7 @@ async function download(
       `Contributor ID ${cleaning.contributor}, in each manifest.json: it lets whoever you share the files with delete them on request, and names no one.`,
     );
   }
+  if (upload) io.out(UPLOAD_NOTE);
   const files = new Map<string, number | undefined>();
   const save = saveInto(out);
   const results = await downloadSeasons(seasons, {
@@ -144,12 +156,15 @@ async function download(
     signal: io.signal,
     pause: io.pause,
     clean: cleaning,
+    ...(upload && {
+      upload: { post: postTo(database(io.env), io.fetch, io.signal), read: readFrom(out) },
+    }),
     onProgress: (p) => {
       if (p.type === 'done') io.out(line(p.result, files));
     },
   });
   io.out(summary(results));
-  return results.some((r) => r.status === 'failed') ? 1 : 0;
+  return results.some((r) => r.status === 'failed' || r.upload?.reason !== undefined) ? 1 : 0;
 }
 
 /**
@@ -166,6 +181,11 @@ export function myFlights(env: Record<string, string | undefined>): string {
     throw new Error('XCONTEST_BACKUP_FIXTURES must be a localhost address');
   }
   return url.href;
+}
+
+/** Free Flight Database, or the fixture server standing in for it: a try-out must publish nothing. */
+function database(env: Record<string, string | undefined>): string {
+  return env.XCONTEST_BACKUP_FIXTURES ? new URL(myFlights(env)).origin : FREE_FLIGHT_DB;
 }
 
 /** The saved session, or one pasted now when there is none and someone is at the terminal. */
@@ -210,6 +230,11 @@ function getWith(session: Session, io: Io): Get {
 }
 
 function line(result: SeasonResult, files: Map<string, number | undefined>): string {
+  const upload = result.upload ? `; ${uploadStatus(result.upload)}` : '';
+  return `${outcome(result, files)}${upload}`;
+}
+
+function outcome(result: SeasonResult, files: Map<string, number | undefined>): string {
   const year = (result.season.year ?? 'this season').padEnd(4);
   switch (result.status) {
     case 'saved': {
@@ -237,6 +262,8 @@ function summary(results: readonly SeasonResult[]): string {
     count('skipped') && `${count('skipped')} already there`,
     count('empty') && `${count('empty')} with nothing to export`,
     count('failed') && `${count('failed')} failed (run again to retry them)`,
+    results.some((r) => r.upload?.reason !== undefined) &&
+      'some flights not uploaded (run again to send them)',
   ].filter(Boolean);
   return `Done: ${parts.join(', ') || 'nothing to do'}.`;
 }

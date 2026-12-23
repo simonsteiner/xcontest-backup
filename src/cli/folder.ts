@@ -4,7 +4,7 @@
  * the bookmarklet's folder does.
  */
 
-import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Save, SavedFile } from '../core/download.ts';
@@ -22,6 +22,11 @@ export async function savedIn(dir: string): Promise<SavedFile[]> {
     if (size > 0) files.push({ name: entry.name, modified: mtimeMs });
   }
   return files;
+}
+
+/** Read a file of `dir`, for downloadSeasons' `upload`. */
+export function readFrom(dir: string): (name: string) => Promise<Uint8Array> {
+  return (name) => readFile(join(dir, name));
 }
 
 /**

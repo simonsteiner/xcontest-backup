@@ -15,7 +15,7 @@ Pilots own their flight data. This tool gets it out of XContest for the pilot, i
 
 - **Automating the XContest login.** The login form is guarded by Cloudflare Turnstile on purpose. A person always logs in; the tool never sees a password and never tries to pass the check itself.
 - **Other pilots' flights.** Only the pilot's own my-flights exports, one request per season. No crawling, no ranking scrapes.
-- **Hosting donated data.** A donation endpoint is a later, separate project; this repo only produces clean files.
+- **Hosting donated data.** This repo produces clean files, and since [ADR 0006](../adr/0006-publishing-on-free-flight-database.md) can send them to Free Flight Database when the pilot asks; it stores nothing itself.
 
 ## How it works
 

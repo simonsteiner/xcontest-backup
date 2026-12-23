@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 
 import { ORIGIN, PILOT, account, exportPath, respond } from './fixtures.mjs';
+import { freeFlightDb } from './free-flight-db.mjs';
 import { exportZip } from './igc-fixtures.mjs';
 
 const NodeResponse = Response;
@@ -24,10 +25,13 @@ let requests;
 let downloads;
 
 /** Serve `routes`, plus latest.json naming `latest`; record every XContest URL asked for. */
-function serve(routes, { latest = '0.1.0' } = {}) {
+function serve(routes, { latest = '0.1.0', db } = {}) {
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     if (url === `${SITE}latest.json`) return respond(url, JSON.stringify({ version: latest }));
+    if (db && init.method === 'POST' && url === 'https://free-flight-db.org/flights') {
+      return db.post(init.body);
+    }
     if (init.signal?.aborted) throw new DOMException('aborted', 'AbortError');
     requests.push(url);
     const route = routes[url];
@@ -154,6 +158,55 @@ test('Also save a copy without personal data saves cleaned seasons beside the or
   assert.ok(!copied.includes(id), 'the ID stays out of the report');
 });
 
+test('Also publish on Free Flight Database: needs CC0, then uploads and saves the links', async () => {
+  const db = freeFlightDb();
+  serve(account(['2026', '2025'], { zip: (y) => exportZip([`${y}-07-01`]) }), { db });
+  const { $, rows } = await open();
+  assert.equal($('.upload .more').hidden, true);
+  $('.upload input[name="upload"]').click();
+  assert.equal($('.upload .more').hidden, false);
+  assert.match($('.upload .more').textContent, /flights that aren't public on XContest/);
+  assert.equal($('.go').textContent, 'Agree to CC0 to upload');
+  assert.equal($('.go').disabled, true);
+
+  $('.upload input[name="cc0"]').click();
+  assert.equal($('.go').textContent, 'Download 2 seasons, then upload the flights');
+  $('.go').click();
+  await until(finished($));
+  assert.equal(db.files.length, 2);
+  assert.ok(downloads.includes('xcontest-2025-free-flight-db.csv'));
+  assert.match($('.lead').textContent, /2 flights on Free Flight Database/);
+  assert.match(rows()[0].querySelector('.status').textContent, /; 1 uploaded$/);
+});
+
+test('a failed upload keeps the season ticked, and the backup goes on', async () => {
+  const db = freeFlightDb({ fail: () => new Response('', { status: 503 }) });
+  serve(account(['2026', '2025'], { zip: () => exportZip() }), { db });
+  const { $, rows } = await open();
+  $('.upload input[name="upload"]').click();
+  $('.upload input[name="cc0"]').click();
+  $('.go').click();
+  await until(finished($));
+  assert.deepEqual(downloads, [`igc.${PILOT}.world2026.zip`, `igc.${PILOT}.world2025.zip`]);
+  assert.ok(rows().every((li) => li.querySelector('input').checked));
+  assert.match($('.lead').textContent, /some not uploaded \(still ticked/);
+});
+
+test('into a folder, with upload: a season already there is read from it', async () => {
+  const db = freeFlightDb();
+  serve(account(YEARS, { zip: (y) => exportZip([`${y}-07-01`]) }), { db });
+  const files = new Map([[`igc.${PILOT}.world2024.zip`, exportZip(['2024-07-01'])]]);
+  window.showDirectoryPicker = async () => fakeFolder('flights', files);
+  const { $, rows } = await open();
+  $('.upload input[name="upload"]').click();
+  $('.upload input[name="cc0"]').click();
+  $('.go').click();
+  await until(finished($));
+  assert.equal(rows()[2].querySelector('.status').textContent, 'already in the folder; 1 uploaded');
+  assert.ok(files.has('xcontest-2024-free-flight-db.csv'));
+  assert.equal(db.files.length, 4);
+});
+
 test('a refusal stops the run, turns the button off and marks the page', async () => {
   const routes = account(YEARS);
   routes[ORIGIN + exportPath('2025')] = (url) => respond(url, 'slow down', { status: 429 });
@@ -254,6 +307,7 @@ function fakeFolder(name, files) {
       if (!files.has(file) && !options?.create) throw new DOMException('', 'NotFoundError');
       if (!files.has(file)) files.set(file, new Uint8Array());
       return {
+        getFile: async () => ({ arrayBuffer: async () => files.get(file).slice().buffer }),
         createWritable: async () => ({
           write: async (bytes) => void files.set(file, bytes),
           close: async () => {},

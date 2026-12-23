@@ -32,7 +32,12 @@ function main(): void {
     );
     return;
   }
-  openPanel(__VERSION__, { site: __SITE__ });
+  openPanel(__VERSION__, {
+    site: __SITE__,
+    // The fixture server also stands in for Free Flight Database. Another
+    // host name for it, so that uploads are cross-origin as the real ones are.
+    ...(__LOCAL__ && { database: `http://127.0.0.1:${location.port}` }),
+  });
 }
 
 main();

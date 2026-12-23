@@ -16,5 +16,7 @@
 - **Cleaned export**: a season's export with the personal data out of every flight and the track kept whole, saved with a manifest beside the export as it came ([ADR 0005](docs/adr/0005-what-cleaning-removes.md)). A run that cleans is done with a season once both are saved. Pseudonymous, not anonymous. Avoid: anonymised.
 - **Manifest**: the file in a cleaned export that names the tool and version, the season, the flight count, what was removed and kept, and the contributor ID.
 - **Contributor ID**: a random ID made once per computer (CLI) or browser (panel), never derived from the login. It lets a project that receives cleaned exports group one pilot's flights and delete them on request.
+- **Free Flight Database**: the public database at free-flight-db.org where a pilot may choose to publish their flights, cleaned and under CC0 ([ADR 0006](docs/adr/0006-publishing-on-free-flight-database.md)).
+- **Links file**: `xcontest-<year>-free-flight-db.csv`, the link of each flight a run published. It is what a pilot needs to have one removed, and it marks a closed season as sent. `-partial` in its name: the upload ended early.
 - **Probe**: one request to my-flights that reports what the code would assume about it: the seasons, the export link and its rivals, and the headers that decide whether a script can be loaded into the page.
 - **Refusal**: a 401, 403 or 429 from XContest, or a bounce to its login form. It ends the run; it is never retried, and the panel won't offer it again until the page is reloaded.

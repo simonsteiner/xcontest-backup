@@ -4,7 +4,7 @@
  */
 
 import type { SeasonResult } from '../core/download.ts';
-import { formatSize, savedCount } from '../core/report.ts';
+import { formatSize, savedCount, uploadStatus } from '../core/report.ts';
 
 /**
  * A season's outcome in a few words, for its row in the panel. `files` counts
@@ -16,6 +16,15 @@ export function rowStatus(
   result: SeasonResult,
   files: ReadonlyMap<string, number | undefined> = new Map(),
   where: 'folder' | 'downloads' = 'folder',
+): string {
+  const upload = result.upload ? `; ${uploadStatus(result.upload)}` : '';
+  return `${outcome(result, files, where)}${upload}`;
+}
+
+function outcome(
+  result: SeasonResult,
+  files: ReadonlyMap<string, number | undefined>,
+  where: 'folder' | 'downloads',
 ): string {
   switch (result.status) {
     case 'saved':
